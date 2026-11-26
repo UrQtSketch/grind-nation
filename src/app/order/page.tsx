@@ -41,13 +41,10 @@ export default function OrderPage() {
   const [loadingConfig, setLoadingConfig] = useState(true);
 
   // Form states
-  const [contactMethod, setContactMethod] = useState<ContactMethod>("telegram");
-  const [contactValue, setContactValue] = useState("");
   const [uid, setUid] = useState("");
   const [ign, setIgn] = useState("");
   const [popAmount, setPopAmount] = useState<string>("10");
   const [ratePerK, setRatePerK] = useState<string>("50");
-  const [startTime, setStartTime] = useState("Immediate");
   const [upiRef, setUpiRef] = useState("");
 
   // Payment proof image
@@ -150,10 +147,6 @@ export default function OrderPage() {
       setErrorMessage("Please enter your in-game Character Name.");
       return;
     }
-    if (!contactValue.trim()) {
-      setErrorMessage(`Please enter your ${contactMethod} contact.`);
-      return;
-    }
     if (popNumber <= 0) {
       setErrorMessage("Popularity amount must be greater than 0.");
       return;
@@ -170,9 +163,6 @@ export default function OrderPage() {
           ign: ign.trim(),
           popAmount: popNumber,
           ratePerK: rateNumber,
-          contactMethod,
-          contactValue: contactValue.trim(),
-          startTime: startTime.trim(),
           upiRef: upiRef.trim() || undefined,
           paymentScreenshot: screenshotPreview || undefined,
         }),
@@ -310,77 +300,6 @@ export default function OrderPage() {
           )}
 
           <form onSubmit={handleSubmit} className="space-y-5">
-            {/* Contact Method Selector */}
-            <div>
-              <label className="block text-xs font-mono text-slate-300 uppercase tracking-wider mb-2">
-                Preferred Contact Method
-              </label>
-              <div className="grid grid-cols-3 gap-2">
-                <button
-                  type="button"
-                  onClick={() => setContactMethod("telegram")}
-                  className={`py-2 px-3 rounded text-xs font-mono flex items-center justify-center gap-1.5 border transition-all ${
-                    contactMethod === "telegram"
-                      ? "bg-[#00FF88]/15 border-[#00FF88] text-[#00FF88]"
-                      : "bg-white/[0.02] border-white/10 text-slate-400 hover:text-white"
-                  }`}
-                >
-                  <Send className="w-3 h-3" />
-                  Telegram
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setContactMethod("whatsapp")}
-                  className={`py-2 px-3 rounded text-xs font-mono flex items-center justify-center gap-1.5 border transition-all ${
-                    contactMethod === "whatsapp"
-                      ? "bg-[#00FF88]/15 border-[#00FF88] text-[#00FF88]"
-                      : "bg-white/[0.02] border-white/10 text-slate-400 hover:text-white"
-                  }`}
-                >
-                  <MessageCircle className="w-3 h-3" />
-                  WhatsApp
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setContactMethod("email")}
-                  className={`py-2 px-3 rounded text-xs font-mono flex items-center justify-center gap-1.5 border transition-all ${
-                    contactMethod === "email"
-                      ? "bg-[#00FF88]/15 border-[#00FF88] text-[#00FF88]"
-                      : "bg-white/[0.02] border-white/10 text-slate-400 hover:text-white"
-                  }`}
-                >
-                  <Mail className="w-3 h-3" />
-                  Email
-                </button>
-              </div>
-            </div>
-
-            {/* Contact Value Input */}
-            <div>
-              <label className="block text-xs font-mono text-slate-300 uppercase tracking-wider mb-1.5">
-                {contactMethod === "telegram"
-                  ? "Telegram Username"
-                  : contactMethod === "whatsapp"
-                  ? "WhatsApp Phone Number"
-                  : "Email Address"}{" "}
-                <span className="text-[#00FF88]">*</span>
-              </label>
-              <input
-                type={contactMethod === "email" ? "email" : "text"}
-                value={contactValue}
-                onChange={(e) => setContactValue(e.target.value)}
-                placeholder={
-                  contactMethod === "telegram"
-                    ? "Username (without @)"
-                    : contactMethod === "whatsapp"
-                    ? "e.g. 9876543210"
-                    : "your@email.com"
-                }
-                required
-                className="w-full px-3.5 py-2.5 bg-black/40 border border-white/10 focus:border-[#00FF88] rounded text-white text-xs font-mono placeholder:text-slate-600 focus:outline-none transition-colors"
-              />
-            </div>
-
             {/* In-Game UID & Name */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
@@ -448,21 +367,6 @@ export default function OrderPage() {
                   className="w-full px-3.5 py-2.5 bg-black/40 border border-white/10 focus:border-[#00FF88] rounded text-white text-xs font-mono placeholder:text-slate-600 focus:outline-none transition-colors"
                 />
               </div>
-            </div>
-
-            {/* Start Time */}
-            <div>
-              <label className="block text-xs font-mono text-slate-300 uppercase tracking-wider mb-1.5">
-                Target Start Time <span className="text-[#00FF88]">*</span>
-              </label>
-              <input
-                type="text"
-                value={startTime}
-                onChange={(e) => setStartTime(e.target.value)}
-                placeholder="e.g. Immediate or 8:00 PM IST"
-                required
-                className="w-full px-3.5 py-2.5 bg-black/40 border border-white/10 focus:border-[#00FF88] rounded text-white text-xs font-mono placeholder:text-slate-600 focus:outline-none transition-colors"
-              />
             </div>
 
             {/* Live Price Calculator Banner */}

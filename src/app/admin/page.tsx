@@ -274,9 +274,9 @@ export default function AdminDashboardPage() {
       o.popAmount,
       o.ratePerK,
       o.totalPrice,
-      o.contactMethod,
-      `"${o.contactValue}"`,
-      `"${o.startTime}"`,
+      o.contactMethod || "Direct",
+      `"${o.contactValue || "N/A"}"`,
+      `"${o.startTime || "Immediate"}"`,
       `"${o.upiRef || ""}"`,
       o.status,
       o.createdAt,
@@ -311,7 +311,7 @@ export default function AdminDashboardPage() {
       o.id.toLowerCase().includes(q) ||
       o.uid.toLowerCase().includes(q) ||
       o.ign.toLowerCase().includes(q) ||
-      o.contactValue.toLowerCase().includes(q) ||
+      (o.contactValue && o.contactValue.toLowerCase().includes(q)) ||
       (o.upiRef && o.upiRef.toLowerCase().includes(q));
 
     return matchesStatus && matchesSearch;
@@ -616,33 +616,42 @@ export default function AdminDashboardPage() {
                       </div>
                     </td>
 
-                    {/* Contact */}
+                    {/* Contact / Delivery Channel */}
                     <td className="py-3 px-4 whitespace-nowrap">
-                      <div className="capitalize text-slate-400 text-[10px]">
-                        {order.contactMethod}
-                      </div>
-                      <div className="text-white flex items-center gap-1.5">
-                        <span>{order.contactValue}</span>
-                        {order.contactMethod === "telegram" ? (
-                          <a
-                            href={`https://t.me/${order.contactValue.replace("@", "")}`}
-                            target="_blank"
-                            rel="noreferrer"
-                            className="text-[#00FF88] hover:underline"
-                          >
-                            <Send className="w-3 h-3" />
-                          </a>
-                        ) : order.contactMethod === "whatsapp" ? (
-                          <a
-                            href={`https://wa.me/${order.contactValue.replace(/\D/g, "")}`}
-                            target="_blank"
-                            rel="noreferrer"
-                            className="text-[#00FF88] hover:underline"
-                          >
-                            <MessageCircle className="w-3 h-3" />
-                          </a>
-                        ) : null}
-                      </div>
+                      {order.contactValue ? (
+                        <>
+                          <div className="capitalize text-slate-400 text-[10px]">
+                            {order.contactMethod || "Direct"}
+                          </div>
+                          <div className="text-white flex items-center gap-1.5">
+                            <span>{order.contactValue}</span>
+                            {order.contactMethod === "telegram" ? (
+                              <a
+                                href={`https://t.me/${order.contactValue.replace("@", "")}`}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="text-[#00FF88] hover:underline"
+                              >
+                                <Send className="w-3 h-3" />
+                              </a>
+                            ) : order.contactMethod === "whatsapp" ? (
+                              <a
+                                href={`https://wa.me/${order.contactValue.replace(/\D/g, "")}`}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="text-[#00FF88] hover:underline"
+                              >
+                                <MessageCircle className="w-3 h-3" />
+                              </a>
+                            ) : null}
+                          </div>
+                        </>
+                      ) : (
+                        <div className="text-slate-400 text-[11px] flex items-center gap-1.5">
+                          <span className="w-1.5 h-1.5 rounded-full bg-[#00FF88]" />
+                          <span>In-Game Direct</span>
+                        </div>
+                      )}
                     </td>
 
                     {/* Proof */}

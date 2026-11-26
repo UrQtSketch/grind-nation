@@ -33,9 +33,9 @@ export async function POST(req: Request) {
     } = body;
 
     // Basic validation
-    if (!uid || !ign || !popAmount || !ratePerK || !contactValue || !startTime) {
+    if (!uid || !ign || !popAmount || !ratePerK) {
       return NextResponse.json(
-        { error: "Please fill in all required fields." },
+        { error: "Please enter Character UID, In-Game Name, Pop amount, and rate." },
         { status: 400 }
       );
     }
@@ -67,9 +67,9 @@ export async function POST(req: Request) {
       popAmount: parsedPop,
       ratePerK: parsedRate,
       totalPrice,
-      contactMethod: contactMethod || "telegram",
-      contactValue: String(contactValue).trim(),
-      startTime: String(startTime).trim(),
+      contactMethod: contactMethod || undefined,
+      contactValue: contactValue ? String(contactValue).trim() : undefined,
+      startTime: startTime ? String(startTime).trim() : undefined,
       upiRef: upiRef ? String(upiRef).trim() : undefined,
       paymentScreenshot: paymentScreenshot || undefined,
     });

@@ -8,9 +8,9 @@ export interface Order {
   popAmount: number; // In K (e.g. 10 = 10,000)
   ratePerK: number;  // In INR ₹
   totalPrice: number; // popAmount * ratePerK
-  contactMethod: ContactMethod;
-  contactValue: string;
-  startTime: string;
+  contactMethod?: ContactMethod;
+  contactValue?: string;
+  startTime?: string;
   upiRef?: string;
   paymentScreenshot?: string; // base64 or URL
   status: OrderStatus;
