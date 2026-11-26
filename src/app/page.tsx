@@ -141,35 +141,6 @@ export default function HomePage() {
               <span>Track Existing Order</span>
             </Link>
           </div>
-
-          {/* Quick Contact Bar */}
-          <div className="mt-2 cyber-card p-4 rounded-lg flex flex-col sm:flex-row items-center justify-between gap-3 text-xs font-mono">
-            <div className="text-slate-400 flex items-center gap-2">
-              <span className="text-white font-bold">Direct Support:</span>
-              <span>Need custom batch or instant slot?</span>
-            </div>
-            <div className="flex items-center gap-3">
-              <a
-                href={`https://t.me/${stockData.telegramHandle}`}
-                target="_blank"
-                rel="noreferrer"
-                className="text-slate-300 hover:text-[#00FF88] flex items-center gap-1.5 transition-colors"
-              >
-                <Send className="w-3.5 h-3.5 text-[#00FF88]" />
-                @{stockData.telegramHandle}
-              </a>
-              <span className="text-slate-600">|</span>
-              <a
-                href={`https://wa.me/${stockData.whatsappNumber}`}
-                target="_blank"
-                rel="noreferrer"
-                className="text-slate-300 hover:text-[#00FF88] flex items-center gap-1.5 transition-colors"
-              >
-                <MessageCircle className="w-3.5 h-3.5 text-[#00FF88]" />
-                WhatsApp
-              </a>
-            </div>
-          </div>
         </div>
 
         {/* Right Column: 2x2 Feature Bento Cards */}
