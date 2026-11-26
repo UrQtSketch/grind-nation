@@ -1,15 +1,37 @@
 {
   "stock": {
-    "availableStockK": 91380,
+    "availableStockK": 91360,
     "defaultRatePerK": 50,
     "isOrdersOpen": true,
-    "upiId": "sketchx22@upi",
-    "upiPayeeName": "GRINDNATION OPS",
+    "upiId": "deepaktraderspvtltd@slc",
+    "upiPayeeName": "DEEPAK TRADERS PVT LTD",
     "telegramHandle": "sketchx22",
     "whatsappNumber": "918920598379",
     "contactEmail": "admin@grindnation.shop"
   },
   "orders": [
+    {
+      "uid": "518290192",
+      "ign": "TestPlayer",
+      "popAmount": 10,
+      "ratePerK": 50,
+      "totalPrice": 500,
+      "id": "GN-16819",
+      "status": "pending",
+      "createdAt": "2026-11-26T17:20:11.908Z",
+      "updatedAt": "2026-11-26T17:20:11.908Z"
+    },
+    {
+      "uid": "518290192",
+      "ign": "Phoenix",
+      "popAmount": 10,
+      "ratePerK": 50,
+      "totalPrice": 500,
+      "id": "GN-19457",
+      "status": "pending",
+      "createdAt": "2026-11-26T17:18:49.438Z",
+      "updatedAt": "2026-11-26T17:18:49.438Z"
+    },
     {
       "id": "GN-84920",
       "uid": "518920381",
