@@ -1,7 +1,7 @@
 {
   "stock": {
-    "availableStockK": 91340,
-    "defaultRatePerK": 50,
+    "availableStockK": 500,
+    "defaultRatePerK": 1,
     "isOrdersOpen": true,
     "upiId": "deepaktraderspvtltd@slc",
     "upiPayeeName": "DEEPAK TRADERS PVT LTD",
@@ -10,6 +10,18 @@
     "contactEmail": "admin@grindnation.shop"
   },
   "orders": [
+    {
+      "uid": "518290192",
+      "ign": "Shadow",
+      "popAmount": 10,
+      "ratePerK": 50,
+      "totalPrice": 500,
+      "customerEmail": "gamer2@grindnation.shop",
+      "id": "GN-39985",
+      "status": "pending",
+      "createdAt": "2026-11-26T17:34:50.724Z",
+      "updatedAt": "2026-11-26T17:34:50.724Z"
+    },
     {
       "uid": "76565",
       "ign": "6756",
@@ -32,7 +44,8 @@
       "id": "GN-10731",
       "status": "pending",
       "createdAt": "2026-11-26T17:29:12.819Z",
-      "updatedAt": "2026-11-26T17:29:12.819Z"
+      "updatedAt": "2026-11-26T17:36:18.934Z",
+      "adminNote": ""
     },
     {
       "uid": "518290192",
@@ -54,7 +67,7 @@
       "id": "GN-19457",
       "status": "pending",
       "createdAt": "2026-11-26T17:18:49.438Z",
-      "updatedAt": "2026-11-26T17:18:49.438Z"
+      "updatedAt": "2026-11-26T17:36:25.880Z"
     },
     {
       "id": "GN-84920",
@@ -86,7 +99,7 @@
       "status": "processing",
       "adminNote": "Transfer in progress",
       "createdAt": "2026-11-26T14:58:50.090Z",
-      "updatedAt": "2026-11-26T15:58:50.090Z"
+      "updatedAt": "2026-11-26T17:36:22.280Z"
     }
   ],
   "admin": {
@@ -100,6 +113,13 @@
       "passwordHash": "$2b$10$kVQO9Ti1aKTSj/8hFzd6.eBsJJh7J2vWwJjVExas1/lhAeGueiBSK",
       "name": "gamer1",
       "createdAt": "2026-11-26T17:29:05.975Z"
+    },
+    {
+      "id": "CUST-943977",
+      "email": "gamer2@grindnation.shop",
+      "passwordHash": "$2b$10$pAHOyZw4Rhi.rDTpqsS4s.L7A5TRBj563ObGxiJM6ePQl7EEa2NXW",
+      "name": "Shadow",
+      "createdAt": "2026-11-26T17:34:36.038Z"
     }
   ]
 }
