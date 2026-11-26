@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import "./globals.css";
 import Link from "next/link";
-import { ShieldCheck, Send, MessageCircle, Mail, Terminal, Activity } from "lucide-react";
+import Navbar from "@/components/Navbar";
+import { Send, MessageCircle, Mail } from "lucide-react";
 
 export const metadata: Metadata = {
   title: "GRINDNATION | Premium Popularity Delivery Management",
@@ -25,55 +26,7 @@ export default function RootLayout({
         </div>
 
         {/* Global Header Navigation */}
-        <header className="sticky top-0 z-50 backdrop-blur-md bg-[#090C12]/80 border-b border-white/5">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
-            {/* Logo */}
-            <Link href="/" className="flex items-center gap-3 group">
-              <div className="w-9 h-9 rounded-lg bg-gradient-to-br from-[#00FF88]/20 to-[#A855F7]/20 border border-[#00FF88]/40 flex items-center justify-center font-mono font-black text-lg text-[#00FF88] group-hover:scale-105 transition-all glow-green-sm">
-                GN
-              </div>
-              <div className="flex flex-col">
-                <span className="font-mono font-black tracking-wider text-lg text-white group-hover:text-[#00FF88] transition-colors">
-                  GRINDNATION
-                </span>
-                <span className="text-[10px] uppercase font-mono tracking-widest text-[#00FF88]/80 -mt-1">
-                  Popularity Ops
-                </span>
-              </div>
-            </Link>
-
-            {/* Nav Links */}
-            <nav className="flex items-center gap-2 sm:gap-4">
-              <Link
-                href="/"
-                className="hidden sm:inline-flex items-center px-3 py-1.5 text-xs font-mono text-slate-300 hover:text-white transition-colors"
-              >
-                HOME
-              </Link>
-              <Link
-                href="/track"
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-mono text-slate-300 hover:text-[#00FF88] border border-white/10 hover:border-[#00FF88]/40 rounded transition-all bg-white/[0.02]"
-              >
-                <Activity className="w-3.5 h-3.5 text-[#00FF88]" />
-                TRACK ORDER
-              </Link>
-              <Link
-                href="/order"
-                className="inline-flex items-center gap-1.5 px-4 py-1.5 text-xs font-mono font-bold text-black bg-[#00FF88] hover:bg-[#00FF88]/90 clip-corner-sm transition-all glow-green-sm"
-              >
-                ORDER NOW
-              </Link>
-              <Link
-                href="/admin"
-                className="inline-flex items-center gap-1 px-2.5 py-1.5 text-[11px] font-mono text-slate-400 hover:text-slate-200 border border-transparent hover:border-white/10 rounded transition-all"
-                title="Admin Control"
-              >
-                <Terminal className="w-3.5 h-3.5 text-slate-400" />
-                <span className="hidden md:inline">ADMIN</span>
-              </Link>
-            </nav>
-          </div>
-        </header>
+        <Navbar />
 
         {/* Main Content */}
         <main className="relative z-10 flex-grow">

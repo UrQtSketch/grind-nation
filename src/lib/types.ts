@@ -14,9 +14,18 @@ export interface Order {
   upiRef?: string;
   paymentScreenshot?: string; // base64 or URL
   status: OrderStatus;
+  customerEmail?: string;
   adminNote?: string;
   createdAt: string;
   updatedAt: string;
+}
+
+export interface CustomerUser {
+  id: string;
+  email: string;
+  passwordHash: string;
+  name?: string;
+  createdAt: string;
 }
 
 export interface StockConfig {
@@ -39,6 +48,7 @@ export interface DatabaseSchema {
   stock: StockConfig;
   orders: Order[];
   admin: AdminUser;
+  customers: CustomerUser[];
 }
 
 export interface DashboardStats {

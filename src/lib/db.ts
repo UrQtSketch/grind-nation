@@ -57,6 +57,7 @@ const DEFAULT_DB: DatabaseSchema = {
     // bcrypt hash of "grindadmin2025"
     passwordHash: "$2a$10$wN9aWlD6W2Q3H8S2bQ7p0OUj4t5o0h.vT8X31sB5b3iK2y3/E6wzK",
   },
+  customers: [],
 };
 
 let memoryCache: DatabaseSchema | null = null;
@@ -68,6 +69,7 @@ async function ensureDb(): Promise<DatabaseSchema> {
     await fs.mkdir(DB_DIR, { recursive: true });
     const content = await fs.readFile(DB_FILE, "utf-8");
     memoryCache = JSON.parse(content);
+    if (!memoryCache!.customers) memoryCache!.customers = [];
     return memoryCache!;
   } catch {
     // If file doesn't exist, seed with defaults
@@ -234,4 +236,82 @@ export async function updateAdminPassword(newPass: string): Promise<void> {
   const salt = await bcrypt.genSalt(10);
   db.admin.passwordHash = await bcrypt.hash(newPass, salt);
   await saveDb(db);
+}
+
+// ================= Customer User Auth =================
+export async function registerCustomer(
+  email: string,
+  pass: string,
+  name?: string
+): Promise<{ id: string; email: string; name?: string }> {
+  const db = await ensureDb();
+  const cleanEmail = email.toLowerCase().trim();
+
+  const existing = db.customers.find((c) => c.email.toLowerCase() === cleanEmail);
+  if (existing) {
+    throw new Error("An account with this email already exists. Please log in.");
+  }
+
+  const salt = await bcrypt.genSalt(10);
+  const passwordHash = await bcrypt.hash(pass, salt);
+
+  const newCustomer = {
+    id: `CUST-${Math.floor(100000 + Math.random() * 900000)}`,
+    email: cleanEmail,
+    passwordHash,
+    name: name?.trim() || cleanEmail.split("@")[0],
+    createdAt: new Date().toISOString(),
+  };
+
+  db.customers.push(newCustomer);
+  await saveDb(db);
+
+  return {
+    id: newCustomer.id,
+    email: newCustomer.email,
+    name: newCustomer.name,
+  };
+}
+
+export async function verifyCustomer(
+  email: string,
+  pass: string
+): Promise<{ id: string; email: string; name?: string } | null> {
+  const db = await ensureDb();
+  const cleanEmail = email.toLowerCase().trim();
+
+  const customer = db.customers.find((c) => c.email.toLowerCase() === cleanEmail);
+  if (!customer) return null;
+
+  const valid = await bcrypt.compare(pass, customer.passwordHash);
+  if (!valid) return null;
+
+  return {
+    id: customer.id,
+    email: customer.email,
+    name: customer.name,
+  };
+}
+
+export async function getCustomerByEmail(
+  email: string
+): Promise<{ id: string; email: string; name?: string } | null> {
+  const db = await ensureDb();
+  const cleanEmail = email.toLowerCase().trim();
+  const customer = db.customers.find((c) => c.email.toLowerCase() === cleanEmail);
+  if (!customer) return null;
+
+  return {
+    id: customer.id,
+    email: customer.email,
+    name: customer.name,
+  };
+}
+
+export async function getCustomerOrders(email: string): Promise<Order[]> {
+  const db = await ensureDb();
+  const cleanEmail = email.toLowerCase().trim();
+  return db.orders
+    .filter((o) => o.customerEmail && o.customerEmail.toLowerCase() === cleanEmail)
+    .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
 }

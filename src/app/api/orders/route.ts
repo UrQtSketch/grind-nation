@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getAllOrders, createOrder, getStockConfig } from "@/lib/db";
-import { isAuthenticatedAdmin } from "@/lib/auth";
+import { isAuthenticatedAdmin, getCurrentCustomer } from "@/lib/auth";
 
 export async function GET() {
   try {
@@ -50,6 +50,15 @@ export async function POST(req: Request) {
       );
     }
 
+    // Require customer to have an account and be logged in
+    const customer = await getCurrentCustomer();
+    if (!customer) {
+      return NextResponse.json(
+        { error: "Account required. Please sign in or create an account to place an order." },
+        { status: 401 }
+      );
+    }
+
     // Check if orders are currently open
     const stockConfig = await getStockConfig();
     if (!stockConfig.isOrdersOpen) {
@@ -67,6 +76,7 @@ export async function POST(req: Request) {
       popAmount: parsedPop,
       ratePerK: parsedRate,
       totalPrice,
+      customerEmail: customer.email,
       contactMethod: contactMethod || undefined,
       contactValue: contactValue ? String(contactValue).trim() : undefined,
       startTime: startTime ? String(startTime).trim() : undefined,

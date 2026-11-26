@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect } from "react";
 import Link from "next/link";
 import QRCode from "qrcode";
 import confetti from "canvas-confetti";
@@ -10,12 +10,15 @@ import {
   QrCode,
   Copy,
   Check,
-  Upload,
   CheckCircle2,
   AlertCircle,
   Sparkles,
   MessageCircle,
   ExternalLink,
+  User,
+  Lock,
+  Mail,
+  ShoppingBag,
 } from "lucide-react";
 import { Order } from "@/lib/types";
 
@@ -31,12 +34,21 @@ interface StockConfigResponse {
 }
 
 export default function OrderPage() {
-  // Step state: 1 = Details, 2 = Payment QR, 3 = Confirmation
-  const [step, setStep] = useState<1 | 2 | 3>(1);
+  // Step state: 0 = Auth required, 1 = Details, 2 = Payment QR, 3 = Confirmation
+  const [step, setStep] = useState<0 | 1 | 2 | 3>(0);
+  const [currentUser, setCurrentUser] = useState<any | null>(null);
+  const [loadingUser, setLoadingUser] = useState(true);
+
+  // Auth Form State (for Step 0)
+  const [authMode, setAuthMode] = useState<"register" | "login">("register");
+  const [authEmail, setAuthEmail] = useState("");
+  const [authPassword, setAuthPassword] = useState("");
+  const [authName, setAuthName] = useState("");
+  const [authLoading, setAuthLoading] = useState(false);
+  const [authError, setAuthError] = useState<string | null>(null);
 
   // Settings from API
   const [config, setConfig] = useState<StockConfigResponse | null>(null);
-  const [loadingConfig, setLoadingConfig] = useState(true);
 
   // Form states (Step 1)
   const [uid, setUid] = useState("");
@@ -44,11 +56,8 @@ export default function OrderPage() {
   const [popAmount, setPopAmount] = useState<string>("10");
   const [ratePerK, setRatePerK] = useState<string>("50");
 
-  // Created order & payment states (Step 2)
+  // Created order (Step 2)
   const [createdOrder, setCreatedOrder] = useState<Order | null>(null);
-  const [upiRef, setUpiRef] = useState("");
-  const [screenshotPreview, setScreenshotPreview] = useState<string | null>(null);
-  const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   // QR Code & UPI
   const [qrDataUrl, setQrDataUrl] = useState<string>("");
@@ -58,7 +67,28 @@ export default function OrderPage() {
   const [submitting, setSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
-  // Load config on mount
+  // Check user session on mount
+  useEffect(() => {
+    async function checkAuth() {
+      try {
+        const meRes = await fetch("/api/auth/me");
+        const meData = await meRes.json();
+        if (meData.authenticated && meData.user) {
+          setCurrentUser(meData.user);
+          setStep(1); // User already logged in, proceed directly to Details
+        } else {
+          setStep(0); // Require account creation/login first
+        }
+      } catch (err) {
+        setStep(0);
+      } finally {
+        setLoadingUser(false);
+      }
+    }
+    checkAuth();
+  }, []);
+
+  // Load stock config on mount
   useEffect(() => {
     async function fetchConfig() {
       try {
@@ -72,8 +102,6 @@ export default function OrderPage() {
         }
       } catch (err) {
         console.error("Failed to fetch stock config:", err);
-      } finally {
-        setLoadingConfig(false);
       }
     }
     fetchConfig();
@@ -108,28 +136,45 @@ export default function OrderPage() {
       .catch((err) => console.error("Error generating QR code", err));
   }, [step, createdOrder, config]);
 
-  // Handle image upload & preview
-  function handleImageChange(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
-    if (!file) return;
-
-    if (file.size > 5 * 1024 * 1024) {
-      alert("File size exceeds 5MB limit.");
-      return;
-    }
-
-    const reader = new FileReader();
-    reader.onload = () => {
-      setScreenshotPreview(reader.result as string);
-    };
-    reader.readAsDataURL(file);
-  }
-
   function handleCopyUpi() {
     if (!config?.upiId) return;
     navigator.clipboard.writeText(config.upiId);
     setCopiedUpi(true);
     setTimeout(() => setCopiedUpi(false), 2000);
+  }
+
+  // Handle In-Page Authentication (Register or Sign In)
+  async function handleAuthSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    setAuthLoading(true);
+    setAuthError(null);
+
+    const endpoint = authMode === "register" ? "/api/auth/register" : "/api/auth/login";
+    const payload =
+      authMode === "register"
+        ? { email: authEmail, password: authPassword, name: authName }
+        : { email: authEmail, password: authPassword };
+
+    try {
+      const res = await fetch(endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || "Authentication failed");
+      }
+
+      setCurrentUser(data.user);
+      setStep(1); // Advance to Order Details!
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    } catch (err: any) {
+      setAuthError(err.message || "Failed to authenticate.");
+    } finally {
+      setAuthLoading(false);
+    }
   }
 
   // Step 1: Submit Details & Proceed to Payment QR
@@ -167,6 +212,9 @@ export default function OrderPage() {
       const data = await res.json();
 
       if (!res.ok) {
+        if (res.status === 401) {
+          setStep(0); // Require login if session expired
+        }
         throw new Error(data.error || "Failed to initialize order.");
       }
 
@@ -180,7 +228,7 @@ export default function OrderPage() {
     }
   }
 
-  // Step 2: Confirm Payment & Submit Proof
+  // Step 2: Confirm Payment & Finish (No UTR/screenshot needed!)
   async function handleStep2Submit(e: React.FormEvent) {
     e.preventDefault();
     if (!createdOrder) return;
@@ -189,19 +237,7 @@ export default function OrderPage() {
     setErrorMessage(null);
 
     try {
-      // Update the order with UPI reference and screenshot
-      if (upiRef.trim() || screenshotPreview) {
-        await fetch(`/api/orders/${createdOrder.id}`, {
-          method: "PATCH",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            upiRef: upiRef.trim() || undefined,
-            paymentScreenshot: screenshotPreview || undefined,
-          }),
-        });
-      }
-
-      // Advance to confirmation screen
+      // Advance to confirmation screen directly!
       setStep(3);
       confetti({
         particleCount: 100,
@@ -209,25 +245,20 @@ export default function OrderPage() {
         origin: { y: 0.6 },
       });
       window.scrollTo({ top: 0, behavior: "smooth" });
-    } catch (err: any) {
-      console.error(err);
-      setErrorMessage("Payment recorded. Proceeding to confirmation.");
-      setStep(3);
     } finally {
       setSubmitting(false);
     }
   }
 
-  // ================= Stepper Navigation Bar =================
+  // Stepper Header
   const StepperHeader = () => (
     <div className="max-w-xl mx-auto mb-8 font-mono">
       <div className="flex items-center justify-between relative">
-        {/* Connecting Line */}
         <div className="absolute left-6 right-6 top-1/2 -translate-y-1/2 h-[2px] bg-white/10 z-0" />
         <div
           className="absolute left-6 top-1/2 -translate-y-1/2 h-[2px] bg-[#00FF88] transition-all duration-300 z-0"
           style={{
-            width: step === 1 ? "0%" : step === 2 ? "50%" : "100%",
+            width: step <= 1 ? "0%" : step === 2 ? "50%" : "100%",
           }}
         />
 
@@ -294,6 +325,14 @@ export default function OrderPage() {
     </div>
   );
 
+  if (loadingUser) {
+    return (
+      <div className="min-h-[70vh] flex items-center justify-center font-mono text-xs text-slate-400">
+        Checking account status...
+      </div>
+    );
+  }
+
   return (
     <div className="max-w-4xl mx-auto px-4 sm:px-6 py-8">
       {/* Top Header */}
@@ -305,24 +344,174 @@ export default function OrderPage() {
           <ArrowLeft className="w-4 h-4" />
           <span>BACK TO HOME</span>
         </Link>
-        <span className="text-xs font-mono tracking-widest text-[#00FF88] flex items-center gap-1.5">
-          <Sparkles className="w-3.5 h-3.5" />
-          POPULARITY ORDER DISPATCH
-        </span>
+        <div className="flex items-center gap-3 font-mono text-xs">
+          {currentUser ? (
+            <div className="flex items-center gap-2 text-slate-400">
+              <span>Account:</span>
+              <span className="text-[#00FF88] font-bold">{currentUser.email}</span>
+            </div>
+          ) : (
+            <span className="text-xs font-mono tracking-widest text-[#00FF88] flex items-center gap-1.5">
+              <Sparkles className="w-3.5 h-3.5" />
+              POPULARITY ORDER DISPATCH
+            </span>
+          )}
+        </div>
       </div>
 
-      {/* Stepper Progress Bar */}
-      <StepperHeader />
+      {step > 0 && <StepperHeader />}
+
+      {/* ================= STEP 0: ACCOUNT REQUIRED SCREEN ================= */}
+      {step === 0 && (
+        <div className="max-w-md mx-auto cyber-card p-6 sm:p-8 rounded-2xl border border-white/10 bg-[#0F1420]/95 relative overflow-hidden">
+          <div className="absolute top-0 right-0 w-8 h-8 border-t-2 border-r-2 border-[#00FF88]/40" />
+
+          <div className="text-center mb-6">
+            <div className="w-12 h-12 rounded-xl bg-[#00FF88]/10 border border-[#00FF88]/30 flex items-center justify-center text-[#00FF88] mx-auto mb-3 glow-green-sm">
+              <User className="w-6 h-6" />
+            </div>
+            <span className="text-[10px] font-mono tracking-widest text-[#00FF88] uppercase block mb-1">
+              Account Required
+            </span>
+            <h2 className="text-xl sm:text-2xl font-mono font-black text-white tracking-wider">
+              {authMode === "register" ? "CREATE ACCOUNT TO ORDER" : "SIGN IN TO ORDER"}
+            </h2>
+            <p className="text-slate-400 text-xs font-mono mt-1">
+              Please enter your email &amp; password. Your account lets you track delivery live.
+            </p>
+          </div>
+
+          {/* Toggle Tabs */}
+          <div className="grid grid-cols-2 p-1 bg-black/60 rounded-lg mb-6 border border-white/5 font-mono text-xs">
+            <button
+              type="button"
+              onClick={() => {
+                setAuthMode("register");
+                setAuthError(null);
+              }}
+              className={`py-2 rounded transition-all font-bold ${
+                authMode === "register"
+                  ? "bg-[#00FF88] text-black shadow-sm"
+                  : "text-slate-400 hover:text-white"
+              }`}
+            >
+              Create Account
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setAuthMode("login");
+                setAuthError(null);
+              }}
+              className={`py-2 rounded transition-all font-bold ${
+                authMode === "login"
+                  ? "bg-[#00FF88] text-black shadow-sm"
+                  : "text-slate-400 hover:text-white"
+              }`}
+            >
+              Sign In
+            </button>
+          </div>
+
+          {authError && (
+            <div className="mb-5 p-3 rounded-lg bg-red-500/10 border border-red-500/30 text-red-400 text-xs font-mono flex items-center gap-2">
+              <AlertCircle className="w-4 h-4 shrink-0" />
+              <span>{authError}</span>
+            </div>
+          )}
+
+          <form onSubmit={handleAuthSubmit} className="space-y-4">
+            {authMode === "register" && (
+              <div>
+                <label className="block text-xs font-mono text-slate-300 uppercase tracking-wider mb-1.5">
+                  Your Name (Optional)
+                </label>
+                <div className="relative">
+                  <input
+                    type="text"
+                    value={authName}
+                    onChange={(e) => setAuthName(e.target.value)}
+                    placeholder="e.g. Phoenix"
+                    className="w-full pl-10 pr-3.5 py-2.5 bg-black/50 border border-white/10 focus:border-[#00FF88] rounded text-white text-xs font-mono placeholder:text-slate-600 focus:outline-none transition-colors"
+                  />
+                  <User className="w-4 h-4 text-slate-500 absolute left-3 top-3" />
+                </div>
+              </div>
+            )}
+
+            <div>
+              <label className="block text-xs font-mono text-slate-300 uppercase tracking-wider mb-1.5">
+                Email Address <span className="text-[#00FF88]">*</span>
+              </label>
+              <div className="relative">
+                <input
+                  type="email"
+                  value={authEmail}
+                  onChange={(e) => setAuthEmail(e.target.value)}
+                  placeholder="your@email.com"
+                  required
+                  className="w-full pl-10 pr-3.5 py-2.5 bg-black/50 border border-white/10 focus:border-[#00FF88] rounded text-white text-xs font-mono placeholder:text-slate-600 focus:outline-none transition-colors"
+                />
+                <Mail className="w-4 h-4 text-slate-500 absolute left-3 top-3" />
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-xs font-mono text-slate-300 uppercase tracking-wider mb-1.5">
+                Password <span className="text-[#00FF88]">*</span>
+              </label>
+              <div className="relative">
+                <input
+                  type="password"
+                  value={authPassword}
+                  onChange={(e) => setAuthPassword(e.target.value)}
+                  placeholder="Minimum 6 characters"
+                  required
+                  minLength={6}
+                  className="w-full pl-10 pr-3.5 py-2.5 bg-black/50 border border-white/10 focus:border-[#00FF88] rounded text-white text-xs font-mono placeholder:text-slate-600 focus:outline-none transition-colors"
+                />
+                <Lock className="w-4 h-4 text-slate-500 absolute left-3 top-3" />
+              </div>
+            </div>
+
+            <button
+              type="submit"
+              disabled={authLoading}
+              className="w-full py-3 bg-[#00FF88] hover:bg-[#00FF88]/90 disabled:opacity-50 text-black font-mono font-bold tracking-wider text-xs clip-corner-sm transition-all glow-green flex items-center justify-center gap-2 mt-4"
+            >
+              {authLoading ? (
+                <>
+                  <span className="w-3.5 h-3.5 border-2 border-black border-t-transparent rounded-full animate-spin" />
+                  <span>{authMode === "register" ? "CREATING ACCOUNT..." : "SIGNING IN..."}</span>
+                </>
+              ) : (
+                <span>
+                  {authMode === "register"
+                    ? "CREATE ACCOUNT & START ORDER"
+                    : "SIGN IN & START ORDER"}
+                </span>
+              )}
+            </button>
+          </form>
+        </div>
+      )}
 
       {/* ================= STEP 1: ORDER DETAILS FORM ================= */}
       {step === 1 && (
         <div className="max-w-xl mx-auto cyber-card p-6 sm:p-8 rounded-2xl border border-white/10 bg-[#0F1420]/90">
-          <h2 className="text-xl sm:text-2xl font-mono font-black text-white tracking-wider mb-1">
-            CREATE ORDER
-          </h2>
-          <p className="text-slate-400 text-xs font-mono mb-6">
-            Enter your gaming profile details. The payment QR code will be generated in the next step.
-          </p>
+          <div className="flex items-center justify-between mb-4">
+            <div>
+              <h2 className="text-xl sm:text-2xl font-mono font-black text-white tracking-wider mb-1">
+                ORDER POPULARITY
+              </h2>
+              <p className="text-slate-400 text-xs font-mono">
+                Enter your in-game Character UID and popularity units.
+              </p>
+            </div>
+            <span className="text-[11px] font-mono px-2.5 py-1 rounded bg-[#00FF88]/10 text-[#00FF88] border border-[#00FF88]/30">
+              Step 1 of 2
+            </span>
+          </div>
 
           {errorMessage && (
             <div className="mb-6 p-3 rounded-lg bg-red-500/10 border border-red-500/30 text-red-400 text-xs font-mono flex items-center gap-2">
@@ -440,7 +629,7 @@ export default function OrderPage() {
         </div>
       )}
 
-      {/* ================= STEP 2: PAYMENT & QR SCREEN ================= */}
+      {/* ================= STEP 2: PAYMENT & QR SCREEN (NO UTR / SCREENSHOT) ================= */}
       {step === 2 && createdOrder && (
         <div className="max-w-2xl mx-auto cyber-card p-6 sm:p-8 rounded-2xl border border-[#00FF88]/30 bg-[#0F1420]/95 space-y-6">
           <div className="text-center">
@@ -449,11 +638,11 @@ export default function OrderPage() {
               STEP 2: SCAN &amp; PAY VIA UPI
             </span>
             <h2 className="text-2xl sm:text-3xl font-mono font-black text-white tracking-wider">
-              COMPLETE YOUR PAYMENT
+              SCAN TO COMPLETE PAYMENT
             </h2>
             <p className="text-slate-400 text-xs font-mono max-w-md mx-auto mt-1">
-              Order registered as <span className="text-[#00FF88] font-bold">{createdOrder.id}</span>. 
-              Scan the QR code below using any UPI app to transfer.
+              Order registered as <span className="text-[#00FF88] font-bold">{createdOrder.id}</span>.
+              Scan the QR code below using any UPI app to complete your payment.
             </p>
           </div>
 
@@ -468,7 +657,7 @@ export default function OrderPage() {
               <span className="text-[#00FF88] font-bold">{createdOrder.popAmount} K</span>
             </div>
             <div>
-              <span className="text-slate-500 block text-[10px] uppercase">Total Payable</span>
+              <span className="text-slate-500 block text-[10px] uppercase">Total Amount</span>
               <span className="text-2xl font-black text-[#00FF88] -mt-1 block">
                 ₹{createdOrder.totalPrice.toFixed(2)}
               </span>
@@ -482,17 +671,17 @@ export default function OrderPage() {
                 <img
                   src={qrDataUrl}
                   alt="UPI QR Code"
-                  className="w-52 h-52 sm:w-60 sm:h-60 rounded-lg"
+                  className="w-56 h-56 sm:w-64 sm:h-64 rounded-lg"
                 />
               ) : (
-                <div className="w-52 h-52 bg-slate-100 flex items-center justify-center text-slate-400 text-xs font-mono">
+                <div className="w-56 h-56 bg-slate-100 flex items-center justify-center text-slate-400 text-xs font-mono">
                   Loading QR Code...
                 </div>
               )}
             </div>
 
             <div className="mt-3">
-              <span className="text-2xl font-mono font-black text-white">
+              <span className="text-3xl font-mono font-black text-white">
                 ₹{createdOrder.totalPrice.toFixed(2)}
               </span>
               <p className="text-slate-400 text-xs font-mono mt-0.5">
@@ -502,7 +691,7 @@ export default function OrderPage() {
 
             {/* UPI ID Copy Bar */}
             {config?.upiId && (
-              <div className="mt-4 max-w-sm mx-auto flex items-center justify-between bg-black/60 border border-white/10 px-3.5 py-2 rounded-lg font-mono text-xs">
+              <div className="mt-4 max-w-sm mx-auto flex items-center justify-between bg-black/60 border border-white/10 px-3.5 py-2.5 rounded-lg font-mono text-xs">
                 <div className="text-left truncate">
                   <span className="text-[10px] text-slate-500 block uppercase">UPI ID</span>
                   <span className="text-[#00FF88] font-bold truncate">{config.upiId}</span>
@@ -510,16 +699,16 @@ export default function OrderPage() {
                 <button
                   type="button"
                   onClick={handleCopyUpi}
-                  className="ml-2 px-2.5 py-1.5 bg-white/10 hover:bg-[#00FF88] hover:text-black rounded text-[11px] flex items-center gap-1 text-slate-300 transition-colors"
+                  className="ml-2 px-3 py-1.5 bg-white/10 hover:bg-[#00FF88] hover:text-black rounded text-[11px] flex items-center gap-1.5 text-slate-300 transition-colors font-bold"
                 >
                   {copiedUpi ? (
                     <>
-                      <Check className="w-3 h-3 text-[#00FF88]" />
+                      <Check className="w-3.5 h-3.5 text-[#00FF88]" />
                       Copied!
                     </>
                   ) : (
                     <>
-                      <Copy className="w-3 h-3" />
+                      <Copy className="w-3.5 h-3.5" />
                       Copy UPI
                     </>
                   )}
@@ -537,100 +726,33 @@ export default function OrderPage() {
                 )}&am=${createdOrder.totalPrice.toFixed(2)}&tn=${encodeURIComponent(
                   `Order ${createdOrder.id}`
                 )}&cu=INR`}
-                className="mt-3 inline-flex items-center gap-2 text-xs font-mono text-[#00FF88] hover:underline"
+                className="mt-3.5 inline-flex items-center gap-2 text-xs font-mono text-[#00FF88] hover:underline"
               >
-                <span>Tap here to Pay via UPI App (Mobile Only)</span>
+                <span>Tap here to Pay directly in your UPI App</span>
                 <ExternalLink className="w-3 h-3" />
               </a>
             )}
           </div>
 
-          {/* Form to submit payment proof */}
-          <form onSubmit={handleStep2Submit} className="space-y-4 pt-2">
-            <div>
-              <label className="block text-xs font-mono text-slate-300 uppercase tracking-wider mb-1.5">
-                UPI Reference / UTR Number (Optional)
-              </label>
-              <input
-                type="text"
-                value={upiRef}
-                onChange={(e) => setUpiRef(e.target.value)}
-                placeholder="e.g. 12-digit UPI Transaction ID"
-                className="w-full px-3.5 py-2.5 bg-black/40 border border-white/10 focus:border-[#00FF88] rounded text-white text-xs font-mono placeholder:text-slate-600 focus:outline-none transition-colors"
-              />
-            </div>
-
-            <div>
-              <label className="block text-xs font-mono text-slate-300 uppercase tracking-wider mb-1.5">
-                Attach Payment Screenshot (Optional)
-              </label>
-              <input
-                type="file"
-                accept="image/png,image/jpeg,image/jpg,image/webp"
-                ref={fileInputRef}
-                onChange={handleImageChange}
-                className="hidden"
-              />
-
-              {screenshotPreview ? (
-                <div className="relative border border-[#00FF88]/40 rounded-lg p-2.5 bg-black/50 flex items-center gap-3">
-                  <img
-                    src={screenshotPreview}
-                    alt="Proof Preview"
-                    className="w-16 h-16 object-cover rounded border border-white/10"
-                  />
-                  <div className="flex-1 text-xs font-mono text-slate-300">
-                    <span className="text-[#00FF88] block font-bold">Screenshot Attached</span>
-                    <span className="text-[10px] text-slate-500">Ready to submit with payment</span>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => setScreenshotPreview(null)}
-                    className="text-xs text-red-400 hover:text-red-300 px-2 py-1 font-mono"
-                  >
-                    Remove
-                  </button>
-                </div>
+          {/* Simple Finish Confirmation (No UTR, No Screenshot!) */}
+          <form onSubmit={handleStep2Submit} className="pt-2">
+            <button
+              type="submit"
+              disabled={submitting}
+              className="w-full py-4 bg-[#00FF88] hover:bg-[#00FF88]/90 disabled:opacity-50 text-black font-mono font-black tracking-wider text-sm clip-corner transition-all glow-green flex items-center justify-center gap-2"
+            >
+              {submitting ? (
+                <>
+                  <span className="w-4 h-4 border-2 border-black border-t-transparent rounded-full animate-spin" />
+                  <span>CONFIRMING ORDER...</span>
+                </>
               ) : (
-                <button
-                  type="button"
-                  onClick={() => fileInputRef.current?.click()}
-                  className="w-full py-4 px-4 border border-dashed border-white/15 hover:border-[#00FF88]/50 rounded-lg bg-black/20 flex flex-col items-center justify-center gap-1 text-slate-400 hover:text-white transition-all font-mono text-xs"
-                >
-                  <Upload className="w-4 h-4 text-[#00FF88]" />
-                  <span>Click to Upload Payment Screenshot</span>
-                  <span className="text-[10px] text-slate-600">Max size: 5MB</span>
-                </button>
+                <>
+                  <span>I HAVE PAID &bull; COMPLETE ORDER</span>
+                  <ArrowRight className="w-4 h-4 stroke-[3]" />
+                </>
               )}
-            </div>
-
-            <div className="flex flex-col sm:flex-row items-center gap-3 pt-2">
-              <button
-                type="button"
-                onClick={() => setStep(1)}
-                className="w-full sm:w-auto px-5 py-3 border border-white/10 hover:border-white/30 text-slate-400 hover:text-white font-mono text-xs rounded transition-colors"
-              >
-                &larr; Edit Details
-              </button>
-
-              <button
-                type="submit"
-                disabled={submitting}
-                className="flex-1 w-full py-3.5 bg-[#00FF88] hover:bg-[#00FF88]/90 disabled:opacity-50 text-black font-mono font-bold tracking-wider text-sm clip-corner transition-all glow-green flex items-center justify-center gap-2"
-              >
-                {submitting ? (
-                  <>
-                    <span className="w-4 h-4 border-2 border-black border-t-transparent rounded-full animate-spin" />
-                    <span>CONFIRMING PAYMENT...</span>
-                  </>
-                ) : (
-                  <>
-                    <span>I HAVE PAID &bull; COMPLETE ORDER</span>
-                    <ArrowRight className="w-4 h-4 stroke-[3]" />
-                  </>
-                )}
-              </button>
-            </div>
+            </button>
           </form>
         </div>
       )}
@@ -646,7 +768,7 @@ export default function OrderPage() {
             ORDER CONFIRMED &amp; QUEUED!
           </h2>
           <p className="text-slate-400 text-xs font-mono max-w-md mx-auto mb-6">
-            Your payment submission is registered. Our dispatch team is sending popularity to your profile now.
+            Your payment is recorded. Our dispatch team is sending popularity to your profile now.
           </p>
 
           {/* Tracking ID Badge */}
@@ -689,7 +811,15 @@ export default function OrderPage() {
               href={`/track?orderId=${createdOrder.id}`}
               className="w-full sm:w-auto px-6 py-3 bg-[#00FF88] text-black font-mono font-bold text-xs clip-corner-sm hover:bg-[#00FF88]/90 transition-all glow-green-sm"
             >
-              TRACK ORDER STATUS LIVE
+              TRACK ORDER LIVE
+            </Link>
+
+            <Link
+              href="/my-orders"
+              className="w-full sm:w-auto px-5 py-3 border border-white/10 hover:border-white/30 text-white font-mono text-xs rounded transition-colors flex items-center justify-center gap-2"
+            >
+              <ShoppingBag className="w-3.5 h-3.5" />
+              <span>View My Orders</span>
             </Link>
 
             <a
@@ -698,10 +828,10 @@ export default function OrderPage() {
               )}`}
               target="_blank"
               rel="noreferrer"
-              className="w-full sm:w-auto px-6 py-3 border border-white/10 hover:border-[#00FF88]/40 bg-white/[0.03] text-white hover:text-[#00FF88] font-mono text-xs rounded transition-all flex items-center justify-center gap-2"
+              className="w-full sm:w-auto px-5 py-3 border border-white/10 hover:border-[#00FF88]/40 bg-white/[0.03] text-white hover:text-[#00FF88] font-mono text-xs rounded transition-all flex items-center justify-center gap-2"
             >
               <MessageCircle className="w-3.5 h-3.5 text-[#00FF88]" />
-              WhatsApp Dispatch
+              WhatsApp
             </a>
           </div>
         </div>

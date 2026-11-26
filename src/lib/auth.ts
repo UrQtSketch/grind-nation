@@ -27,3 +27,33 @@ export async function isAuthenticatedAdmin(): Promise<boolean> {
   if (!token) return false;
   return verifyAdminToken(token) !== null;
 }
+
+const CUSTOMER_COOKIE_NAME = "gn_customer_session";
+
+export interface CustomerPayload {
+  id: string;
+  email: string;
+  name?: string;
+  role: "customer";
+}
+
+export function signCustomerToken(id: string, email: string, name?: string): string {
+  return jwt.sign({ id, email, name, role: "customer" }, JWT_SECRET, { expiresIn: "30d" });
+}
+
+export function verifyCustomerToken(token: string): CustomerPayload | null {
+  try {
+    const payload = jwt.verify(token, JWT_SECRET) as any;
+    if (payload.role === "customer") return payload;
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+export async function getCurrentCustomer(): Promise<CustomerPayload | null> {
+  const cookieStore = await cookies();
+  const token = cookieStore.get(CUSTOMER_COOKIE_NAME)?.value;
+  if (!token) return null;
+  return verifyCustomerToken(token);
+}

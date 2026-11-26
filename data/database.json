@@ -68,5 +68,6 @@
   "admin": {
     "email": "admin@grindnation.shop",
     "passwordHash": "$2a$10$wN9aWlD6W2Q3H8S2bQ7p0OUj4t5o0h.vT8X31sB5b3iK2y3/E6wzK"
-  }
+  },
+  "customers": []
 }
