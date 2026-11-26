@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getOrderById, updateOrderStatus, deleteOrder } from "@/lib/db";
+import { getOrderById, updateOrder, deleteOrder } from "@/lib/db";
 import { isAuthenticatedAdmin } from "@/lib/auth";
 
 export async function GET(
@@ -29,16 +29,24 @@ export async function PATCH(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const isAuth = await isAuthenticatedAdmin();
-    if (!isAuth) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
-
     const { id } = await params;
     const body = await req.json();
-    const { status, adminNote } = body;
+    const { status, adminNote, upiRef, paymentScreenshot } = body;
 
-    const updated = await updateOrderStatus(id, status, adminNote);
+    const patch: any = {};
+    if (upiRef !== undefined) patch.upiRef = upiRef;
+    if (paymentScreenshot !== undefined) patch.paymentScreenshot = paymentScreenshot;
+
+    if (status !== undefined || adminNote !== undefined) {
+      const isAuth = await isAuthenticatedAdmin();
+      if (!isAuth) {
+        return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+      }
+      if (status !== undefined) patch.status = status;
+      if (adminNote !== undefined) patch.adminNote = adminNote;
+    }
+
+    const updated = await updateOrder(id, patch);
     if (!updated) {
       return NextResponse.json({ error: "Order not found" }, { status: 404 });
     }

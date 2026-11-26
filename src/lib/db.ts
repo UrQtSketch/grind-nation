@@ -12,8 +12,8 @@ const DEFAULT_DB: DatabaseSchema = {
     availableStockK: 91380,
     defaultRatePerK: 50,
     isOrdersOpen: true,
-    upiId: "sketchx22@upi",
-    upiPayeeName: "GRINDNATION OPS",
+    upiId: "deepaktraderspvtltd@slc",
+    upiPayeeName: "DEEPAK TRADERS PVT LTD",
     telegramHandle: "sketchx22",
     whatsappNumber: "918920598379",
     contactEmail: "admin@grindnation.shop",
@@ -140,6 +140,21 @@ export async function createOrder(data: Omit<Order, "id" | "status" | "createdAt
 
   await saveDb(db);
   return newOrder;
+}
+
+export async function updateOrder(id: string, patch: Partial<Order>): Promise<Order | null> {
+  const db = await ensureDb();
+  const orderIndex = db.orders.findIndex((o) => o.id.toLowerCase() === id.toLowerCase());
+  if (orderIndex === -1) return null;
+
+  db.orders[orderIndex] = {
+    ...db.orders[orderIndex],
+    ...patch,
+    updatedAt: new Date().toISOString(),
+  };
+
+  await saveDb(db);
+  return db.orders[orderIndex];
 }
 
 export async function updateOrderStatus(
