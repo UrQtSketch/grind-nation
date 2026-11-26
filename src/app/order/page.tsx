@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import QRCode from "qrcode";
 import confetti from "canvas-confetti";
@@ -19,6 +19,7 @@ import {
   Lock,
   Mail,
   ShoppingBag,
+  Upload,
 } from "lucide-react";
 import { Order } from "@/lib/types";
 
@@ -58,6 +59,9 @@ export default function OrderPage() {
 
   // Created order (Step 2)
   const [createdOrder, setCreatedOrder] = useState<Order | null>(null);
+  const [upiRef, setUpiRef] = useState("");
+  const [screenshotPreview, setScreenshotPreview] = useState<string | null>(null);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   // QR Code & UPI
   const [qrDataUrl, setQrDataUrl] = useState<string>("");
@@ -228,16 +232,53 @@ export default function OrderPage() {
     }
   }
 
-  // Step 2: Confirm Payment & Finish (No UTR/screenshot needed!)
+  function handleImageChange(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    if (file.size > 5 * 1024 * 1024) {
+      alert("File size exceeds 5MB limit.");
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.onload = () => {
+      setScreenshotPreview(reader.result as string);
+    };
+    reader.readAsDataURL(file);
+  }
+
+  // Step 2: Confirm Payment & Submit Proof (MANDATORY UTR & SCREENSHOT)
   async function handleStep2Submit(e: React.FormEvent) {
     e.preventDefault();
     if (!createdOrder) return;
-
-    setSubmitting(true);
     setErrorMessage(null);
 
+    if (!upiRef.trim()) {
+      setErrorMessage("UPI Reference / UTR Number is MANDATORY. Please enter the 12-digit transaction ID.");
+      return;
+    }
+    if (!screenshotPreview) {
+      setErrorMessage("Payment Screenshot is MANDATORY. Please attach your payment screenshot.");
+      return;
+    }
+
+    setSubmitting(true);
+
     try {
-      // Advance to confirmation screen directly!
+      const res = await fetch(`/api/orders/${createdOrder.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          upiRef: upiRef.trim(),
+          paymentScreenshot: screenshotPreview,
+        }),
+      });
+
+      if (!res.ok) {
+        throw new Error("Failed to save payment proof. Please try again.");
+      }
+
       setStep(3);
       confetti({
         particleCount: 100,
@@ -245,6 +286,8 @@ export default function OrderPage() {
         origin: { y: 0.6 },
       });
       window.scrollTo({ top: 0, behavior: "smooth" });
+    } catch (err: any) {
+      setErrorMessage(err.message || "Failed to submit payment proof.");
     } finally {
       setSubmitting(false);
     }
@@ -734,25 +777,107 @@ export default function OrderPage() {
             )}
           </div>
 
-          {/* Simple Finish Confirmation (No UTR, No Screenshot!) */}
-          <form onSubmit={handleStep2Submit} className="pt-2">
-            <button
-              type="submit"
-              disabled={submitting}
-              className="w-full py-4 bg-[#00FF88] hover:bg-[#00FF88]/90 disabled:opacity-50 text-black font-mono font-black tracking-wider text-sm clip-corner transition-all glow-green flex items-center justify-center gap-2"
-            >
-              {submitting ? (
-                <>
-                  <span className="w-4 h-4 border-2 border-black border-t-transparent rounded-full animate-spin" />
-                  <span>CONFIRMING ORDER...</span>
-                </>
+          {/* Error Message if validation fails */}
+          {errorMessage && (
+            <div className="p-3.5 rounded-lg bg-red-500/10 border border-red-500/30 text-red-400 text-xs font-mono flex items-center gap-2">
+              <AlertCircle className="w-4 h-4 shrink-0" />
+              <span>{errorMessage}</span>
+            </div>
+          )}
+
+          {/* Mandatory Payment Proof Form (UTR & Screenshot Required) */}
+          <form onSubmit={handleStep2Submit} className="space-y-4 pt-2">
+            <div>
+              <label className="block text-xs font-mono text-slate-300 uppercase tracking-wider mb-1.5 flex items-center justify-between">
+                <span>
+                  UPI Reference / UTR Number <span className="text-[#00FF88] font-bold">* (Required)</span>
+                </span>
+                <span className="text-[10px] text-slate-500">12-digit transaction ID</span>
+              </label>
+              <input
+                type="text"
+                value={upiRef}
+                onChange={(e) => setUpiRef(e.target.value)}
+                placeholder="e.g. 12-digit UTR from GPay / PhonePe / Paytm / Slice"
+                required
+                className="w-full px-3.5 py-2.5 bg-black/40 border border-white/10 focus:border-[#00FF88] rounded text-white text-xs font-mono placeholder:text-slate-600 focus:outline-none transition-colors"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-mono text-slate-300 uppercase tracking-wider mb-1.5 flex items-center justify-between">
+                <span>
+                  Payment Screenshot Proof <span className="text-[#00FF88] font-bold">* (Required)</span>
+                </span>
+                <span className="text-[10px] text-slate-500">Proof of payment</span>
+              </label>
+              <input
+                type="file"
+                accept="image/png,image/jpeg,image/jpg,image/webp"
+                ref={fileInputRef}
+                onChange={handleImageChange}
+                className="hidden"
+              />
+
+              {screenshotPreview ? (
+                <div className="relative border border-[#00FF88]/40 rounded-lg p-2.5 bg-black/50 flex items-center gap-3">
+                  <img
+                    src={screenshotPreview}
+                    alt="Payment Proof"
+                    className="w-16 h-16 object-cover rounded border border-white/10"
+                  />
+                  <div className="flex-1 text-xs font-mono text-slate-300">
+                    <span className="text-[#00FF88] block font-bold">Screenshot Attached &bull; Ready</span>
+                    <span className="text-[10px] text-slate-500">Proof attached to your order</span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setScreenshotPreview(null)}
+                    className="text-xs text-red-400 hover:text-red-300 px-2 py-1 font-mono"
+                  >
+                    Change
+                  </button>
+                </div>
               ) : (
-                <>
-                  <span>I HAVE PAID &bull; COMPLETE ORDER</span>
-                  <ArrowRight className="w-4 h-4 stroke-[3]" />
-                </>
+                <button
+                  type="button"
+                  onClick={() => fileInputRef.current?.click()}
+                  className="w-full py-4 px-4 border border-dashed border-[#00FF88]/40 hover:border-[#00FF88] rounded-lg bg-black/20 flex flex-col items-center justify-center gap-1.5 text-slate-300 hover:text-white transition-all font-mono text-xs"
+                >
+                  <Upload className="w-5 h-5 text-[#00FF88]" />
+                  <span className="text-white font-bold">Upload Payment Screenshot *</span>
+                  <span className="text-[10px] text-slate-500">PNG, JPG, WebP up to 5MB</span>
+                </button>
               )}
-            </button>
+            </div>
+
+            <div className="flex flex-col sm:flex-row items-center gap-3 pt-2">
+              <button
+                type="button"
+                onClick={() => setStep(1)}
+                className="w-full sm:w-auto px-5 py-3.5 border border-white/10 hover:border-white/30 text-slate-400 hover:text-white font-mono text-xs rounded transition-colors"
+              >
+                &larr; Edit Details
+              </button>
+
+              <button
+                type="submit"
+                disabled={submitting}
+                className="flex-1 w-full py-3.5 bg-[#00FF88] hover:bg-[#00FF88]/90 disabled:opacity-50 text-black font-mono font-black tracking-wider text-sm clip-corner transition-all glow-green flex items-center justify-center gap-2"
+              >
+                {submitting ? (
+                  <>
+                    <span className="w-4 h-4 border-2 border-black border-t-transparent rounded-full animate-spin" />
+                    <span>VERIFYING &amp; SUBMITTING...</span>
+                  </>
+                ) : (
+                  <>
+                    <span>SUBMIT PAYMENT PROOF &amp; CONFIRM ORDER</span>
+                    <ArrowRight className="w-4 h-4 stroke-[3]" />
+                  </>
+                )}
+              </button>
+            </div>
           </form>
         </div>
       )}

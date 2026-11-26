@@ -1,6 +1,6 @@
 {
   "stock": {
-    "availableStockK": 91360,
+    "availableStockK": 91340,
     "defaultRatePerK": 50,
     "isOrdersOpen": true,
     "upiId": "deepaktraderspvtltd@slc",
@@ -10,6 +10,30 @@
     "contactEmail": "admin@grindnation.shop"
   },
   "orders": [
+    {
+      "uid": "76565",
+      "ign": "6756",
+      "popAmount": 10,
+      "ratePerK": 50,
+      "totalPrice": 500,
+      "customerEmail": "gamer1@grindnation.shop",
+      "id": "GN-61203",
+      "status": "pending",
+      "createdAt": "2026-11-26T17:30:56.673Z",
+      "updatedAt": "2026-11-26T17:30:56.673Z"
+    },
+    {
+      "uid": "519283012",
+      "ign": "Viper",
+      "popAmount": 10,
+      "ratePerK": 50,
+      "totalPrice": 500,
+      "customerEmail": "gamer1@grindnation.shop",
+      "id": "GN-10731",
+      "status": "pending",
+      "createdAt": "2026-11-26T17:29:12.819Z",
+      "updatedAt": "2026-11-26T17:29:12.819Z"
+    },
     {
       "uid": "518290192",
       "ign": "TestPlayer",
@@ -69,5 +93,13 @@
     "email": "admin@grindnation.shop",
     "passwordHash": "$2a$10$wN9aWlD6W2Q3H8S2bQ7p0OUj4t5o0h.vT8X31sB5b3iK2y3/E6wzK"
   },
-  "customers": []
+  "customers": [
+    {
+      "id": "CUST-482401",
+      "email": "gamer1@grindnation.shop",
+      "passwordHash": "$2b$10$kVQO9Ti1aKTSj/8hFzd6.eBsJJh7J2vWwJjVExas1/lhAeGueiBSK",
+      "name": "gamer1",
+      "createdAt": "2026-11-26T17:29:05.975Z"
+    }
+  ]
 }
