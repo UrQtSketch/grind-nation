@@ -1,0 +1,50 @@
+{
+  "stock": {
+    "availableStockK": 91380,
+    "defaultRatePerK": 50,
+    "isOrdersOpen": true,
+    "upiId": "sketchx22@upi",
+    "upiPayeeName": "GRINDNATION OPS",
+    "telegramHandle": "sketchx22",
+    "whatsappNumber": "918920598379",
+    "contactEmail": "admin@grindnation.shop"
+  },
+  "orders": [
+    {
+      "id": "GN-84920",
+      "uid": "518920381",
+      "ign": "ViperKing",
+      "popAmount": 20,
+      "ratePerK": 50,
+      "totalPrice": 1000,
+      "contactMethod": "telegram",
+      "contactValue": "viper_god",
+      "startTime": "8:00 PM IST",
+      "upiRef": "UPI491829381029",
+      "status": "completed",
+      "adminNote": "Delivered in slot 1",
+      "createdAt": "2026-11-25T16:58:50.089Z",
+      "updatedAt": "2026-11-25T20:58:50.090Z"
+    },
+    {
+      "id": "GN-84921",
+      "uid": "582019482",
+      "ign": "ShadowStrike",
+      "popAmount": 10,
+      "ratePerK": 50,
+      "totalPrice": 500,
+      "contactMethod": "whatsapp",
+      "contactValue": "9876543210",
+      "startTime": "Immediate",
+      "upiRef": "UPI771928491023",
+      "status": "processing",
+      "adminNote": "Transfer in progress",
+      "createdAt": "2026-11-26T14:58:50.090Z",
+      "updatedAt": "2026-11-26T15:58:50.090Z"
+    }
+  ],
+  "admin": {
+    "email": "admin@grindnation.shop",
+    "passwordHash": "$2a$10$wN9aWlD6W2Q3H8S2bQ7p0OUj4t5o0h.vT8X31sB5b3iK2y3/E6wzK"
+  }
+}
