@@ -1,8 +1,10 @@
 {
   "stock": {
-    "availableStockK": 500,
-    "defaultRatePerK": 1,
+    "availableStockK": 91380,
+    "defaultRatePerK": 50,
     "isOrdersOpen": true,
+    "bgmiLevel1Stock": 48,
+    "twitterFreshStock": 120,
     "upiId": "deepaktraderspvtltd@slc",
     "upiPayeeName": "DEEPAK TRADERS PVT LTD",
     "telegramHandle": "sketchx22",

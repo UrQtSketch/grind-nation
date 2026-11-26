@@ -21,34 +21,18 @@ export async function POST(req: Request) {
   try {
     const body = await req.json();
     const {
-      uid,
-      ign,
+      serviceType = "popularity",
+      serviceTitle = "BGMI Popularity Delivery",
+      serviceDetails,
+      deliveryContact,
+      uid = "N/A",
+      ign = "N/A",
       popAmount,
       ratePerK,
-      contactMethod,
-      contactValue,
-      startTime,
+      totalPrice: rawTotalPrice,
       upiRef,
       paymentScreenshot,
     } = body;
-
-    // Basic validation
-    if (!uid || !ign || !popAmount || !ratePerK) {
-      return NextResponse.json(
-        { error: "Please enter Character UID, In-Game Name, Pop amount, and rate." },
-        { status: 400 }
-      );
-    }
-
-    const parsedPop = parseFloat(popAmount);
-    const parsedRate = parseFloat(ratePerK);
-
-    if (isNaN(parsedPop) || parsedPop <= 0 || isNaN(parsedRate) || parsedRate <= 0) {
-      return NextResponse.json(
-        { error: "Invalid pop amount or rate." },
-        { status: 400 }
-      );
-    }
 
     // Require customer to have an account and be logged in
     const customer = await getCurrentCustomer();
@@ -68,18 +52,40 @@ export async function POST(req: Request) {
       );
     }
 
-    const totalPrice = Math.round(parsedPop * parsedRate * 100) / 100;
+    let calculatedTotal = 0;
+    let parsedPop = popAmount ? parseFloat(popAmount) : undefined;
+    let parsedRate = ratePerK ? parseFloat(ratePerK) : undefined;
+
+    if (serviceType === "popularity") {
+      if (!uid || uid === "N/A" || !ign || ign === "N/A" || !popAmount || !ratePerK) {
+        return NextResponse.json(
+          { error: "Please enter Character UID, In-Game Name, and Pop amount." },
+          { status: 400 }
+        );
+      }
+      if (isNaN(parsedPop!) || parsedPop! <= 0 || isNaN(parsedRate!) || parsedRate! <= 0) {
+        return NextResponse.json({ error: "Invalid pop amount or rate." }, { status: 400 });
+      }
+      calculatedTotal = Math.round(parsedPop! * parsedRate! * 100) / 100;
+    } else {
+      // For BGMI Level 1 IDs, Twitter IDs, Gold ID, or UC
+      if (!rawTotalPrice || isNaN(parseFloat(rawTotalPrice)) || parseFloat(rawTotalPrice) <= 0) {
+        return NextResponse.json({ error: "Invalid order price." }, { status: 400 });
+      }
+      calculatedTotal = Math.round(parseFloat(rawTotalPrice) * 100) / 100;
+    }
 
     const newOrder = await createOrder({
+      serviceType,
+      serviceTitle,
+      serviceDetails: serviceDetails || undefined,
+      deliveryContact: deliveryContact ? String(deliveryContact).trim() : undefined,
       uid: String(uid).trim(),
       ign: String(ign).trim(),
       popAmount: parsedPop,
       ratePerK: parsedRate,
-      totalPrice,
+      totalPrice: calculatedTotal,
       customerEmail: customer.email,
-      contactMethod: contactMethod || undefined,
-      contactValue: contactValue ? String(contactValue).trim() : undefined,
-      startTime: startTime ? String(startTime).trim() : undefined,
       upiRef: upiRef ? String(upiRef).trim() : undefined,
       paymentScreenshot: paymentScreenshot || undefined,
     });

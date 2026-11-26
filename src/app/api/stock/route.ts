@@ -10,6 +10,8 @@ export async function GET() {
       availableStockK: config.availableStockK,
       defaultRatePerK: config.defaultRatePerK,
       isOrdersOpen: config.isOrdersOpen,
+      bgmiLevel1Stock: config.bgmiLevel1Stock ?? 48,
+      twitterFreshStock: config.twitterFreshStock ?? 120,
       upiId: config.upiId,
       upiPayeeName: config.upiPayeeName,
       telegramHandle: config.telegramHandle,

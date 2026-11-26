@@ -13,14 +13,23 @@ import {
   ShieldCheck,
   Send,
   MessageCircle,
+  Gamepad2,
+  Crown,
+  Diamond,
+  Zap,
 } from "lucide-react";
-import { OrderStatus } from "@/lib/types";
+import { OrderStatus, ServiceType } from "@/lib/types";
 
 interface TrackedOrder {
   id: string;
+  serviceType?: ServiceType;
+  serviceTitle?: string;
+  serviceDetails?: string;
   uid: string;
   ign: string;
-  popAmount: number;
+  popAmount?: number;
+  totalPrice?: number;
+  deliveryContact?: string;
   status: OrderStatus;
   adminNote?: string;
   createdAt: string;
@@ -46,7 +55,6 @@ function TrackingContent() {
     setSearched(true);
 
     try {
-      // Check if it's an Order ID (starts with GN-) or UID (numeric)
       const param = clean.toUpperCase().startsWith("GN-")
         ? `orderId=${encodeURIComponent(clean)}`
         : `uid=${encodeURIComponent(clean)}`;
@@ -101,6 +109,21 @@ function TrackingContent() {
     }
   }
 
+  function getServiceIcon(type?: ServiceType) {
+    switch (type) {
+      case "bgmi_id":
+        return Gamepad2;
+      case "twitter_id":
+        return Send;
+      case "gold_id":
+        return Crown;
+      case "bgmi_uc":
+        return Diamond;
+      default:
+        return Zap;
+    }
+  }
+
   return (
     <div className="max-w-3xl mx-auto px-4 py-12">
       {/* Header */}
@@ -114,16 +137,16 @@ function TrackingContent() {
         </Link>
         <span className="text-xs font-mono tracking-widest text-[#00FF88] flex items-center gap-1.5">
           <Activity className="w-3.5 h-3.5" />
-          DISPATCH TRACKING SYSTEM
+          LIVE DISPATCH TRACKING SYSTEM
         </span>
       </div>
 
       <div className="text-center mb-10">
         <h1 className="text-3xl font-mono font-black text-white tracking-wider mb-2">
-          TRACK YOUR POPULARITY ORDER
+          TRACK YOUR GAMING ORDER
         </h1>
         <p className="text-slate-400 text-xs font-mono max-w-md mx-auto">
-          Enter your Order ID (e.g. GN-84920) or your Character UID to check delivery progress.
+          Enter your Order ID (e.g. GN-39985) or your Character UID to check real-time delivery status.
         </p>
 
         {/* Search Bar */}
@@ -139,7 +162,7 @@ function TrackingContent() {
               type="text"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Order ID (GN-...) or Player UID"
+              placeholder="Order ID (GN-...) or Character UID"
               className="w-full pl-10 pr-4 py-3 bg-black/60 border border-white/15 focus:border-[#00FF88] rounded-lg text-white text-xs font-mono focus:outline-none placeholder:text-slate-600 transition-colors"
             />
             <Search className="w-4 h-4 text-slate-500 absolute left-3.5 top-3.5" />
@@ -186,6 +209,7 @@ function TrackingContent() {
       <div className="space-y-6">
         {orders.map((order) => {
           const stepIndex = getStepIndex(order.status);
+          const Icon = getServiceIcon(order.serviceType);
 
           return (
             <div
@@ -195,9 +219,12 @@ function TrackingContent() {
               {/* Order Header */}
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-white/5 pb-5">
                 <div>
-                  <span className="text-[10px] uppercase font-mono tracking-widest text-slate-500 block">
-                    Order Reference
-                  </span>
+                  <div className="flex items-center gap-2 mb-1">
+                    <Icon className="w-4 h-4 text-[#00FF88]" />
+                    <span className="text-sm font-mono font-bold text-white">
+                      {order.serviceTitle || "BGMI Popularity Delivery"}
+                    </span>
+                  </div>
                   <div className="text-2xl font-mono font-black text-white">
                     {order.id}
                   </div>
@@ -214,7 +241,12 @@ function TrackingContent() {
                   >
                     {order.status}
                   </span>
-                  <span className="text-xs font-mono text-slate-400 mt-1">
+                  {order.totalPrice && (
+                    <span className="text-base font-mono font-black text-white mt-1">
+                      ₹{order.totalPrice.toFixed(2)}
+                    </span>
+                  )}
+                  <span className="text-[10px] font-mono text-slate-400">
                     Updated: {new Date(order.updatedAt).toLocaleTimeString()}
                   </span>
                 </div>
@@ -225,13 +257,13 @@ function TrackingContent() {
                 <div className="py-2">
                   <div className="grid grid-cols-3 gap-2 text-center text-xs font-mono mb-2">
                     <div className={stepIndex >= 1 ? "text-[#00FF88] font-bold" : "text-slate-600"}>
-                      1. Order Received
+                      1. Order Intake
                     </div>
                     <div className={stepIndex >= 2 ? "text-[#00FF88] font-bold" : "text-slate-600"}>
-                      2. Transferring Pop
+                      2. Payment Verified &bull; Dispatching
                     </div>
                     <div className={stepIndex >= 3 ? "text-[#00FF88] font-bold" : "text-slate-600"}>
-                      3. Completed
+                      3. Completed &bull; Delivered
                     </div>
                   </div>
                   <div className="w-full bg-white/5 rounded-full h-2 overflow-hidden flex">
@@ -250,18 +282,40 @@ function TrackingContent() {
 
               {/* Order Info Grid */}
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 bg-black/40 p-4 rounded-xl border border-white/5 text-xs font-mono">
-                <div>
-                  <span className="text-slate-500 block">Character UID:</span>
-                  <span className="text-white font-bold">{order.uid}</span>
-                </div>
-                <div>
-                  <span className="text-slate-500 block">In-Game Name:</span>
-                  <span className="text-white font-bold">{order.ign}</span>
-                </div>
-                <div>
-                  <span className="text-slate-500 block">Popularity Amount:</span>
-                  <span className="text-[#00FF88] font-black">{order.popAmount} K</span>
-                </div>
+                {order.serviceType === "popularity" || !order.serviceType ? (
+                  <>
+                    <div>
+                      <span className="text-slate-500 block">Character UID:</span>
+                      <span className="text-white font-bold">{order.uid}</span>
+                    </div>
+                    <div>
+                      <span className="text-slate-500 block">In-Game Name:</span>
+                      <span className="text-white font-bold">{order.ign}</span>
+                    </div>
+                    <div>
+                      <span className="text-slate-500 block">Popularity Amount:</span>
+                      <span className="text-[#00FF88] font-black">{order.popAmount} K</span>
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    <div className="sm:col-span-2">
+                      <span className="text-slate-500 block">Item Package:</span>
+                      <span className="text-white font-bold">{order.serviceTitle}</span>
+                      {order.serviceDetails && (
+                        <span className="text-slate-400 text-[11px] block mt-0.5">
+                          {order.serviceDetails}
+                        </span>
+                      )}
+                    </div>
+                    <div>
+                      <span className="text-slate-500 block">Delivery Contact:</span>
+                      <span className="text-[#00FF88] font-bold">
+                        {order.deliveryContact || "Dispatched"}
+                      </span>
+                    </div>
+                  </>
+                )}
               </div>
 
               {/* Admin Note if present */}
@@ -280,7 +334,7 @@ function TrackingContent() {
                 <div className="flex items-center gap-3">
                   <a
                     href={`https://wa.me/918920598379?text=${encodeURIComponent(
-                      `Hello, inquiring about my GrindNation order ${order.id} for UID ${order.uid}`
+                      `Hello, inquiring about my GrindNation order ${order.id}`
                     )}`}
                     target="_blank"
                     rel="noreferrer"

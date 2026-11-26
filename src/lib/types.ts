@@ -1,13 +1,18 @@
 export type OrderStatus = 'pending' | 'processing' | 'completed' | 'rejected';
 export type ContactMethod = 'telegram' | 'whatsapp' | 'email';
+export type ServiceType = 'popularity' | 'bgmi_id' | 'twitter_id' | 'gold_id' | 'bgmi_uc';
 
 export interface Order {
   id: string;
+  serviceType?: ServiceType;
+  serviceTitle?: string;
   uid: string;
   ign: string;
-  popAmount: number; // In K (e.g. 10 = 10,000)
-  ratePerK: number;  // In INR ₹
-  totalPrice: number; // popAmount * ratePerK
+  popAmount?: number; // In K (for popularity)
+  ratePerK?: number;  // In INR ₹
+  totalPrice: number;
+  deliveryContact?: string;
+  serviceDetails?: string;
   contactMethod?: ContactMethod;
   contactValue?: string;
   startTime?: string;
@@ -32,6 +37,8 @@ export interface StockConfig {
   availableStockK: number;
   defaultRatePerK: number;
   isOrdersOpen: boolean;
+  bgmiLevel1Stock: number;
+  twitterFreshStock: number;
   upiId: string;
   upiPayeeName: string;
   telegramHandle: string;

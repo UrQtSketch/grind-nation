@@ -24,9 +24,14 @@ export async function GET(req: Request) {
         orders: [
           {
             id: order.id,
+            serviceType: order.serviceType || "popularity",
+            serviceTitle: order.serviceTitle || "BGMI Popularity Delivery",
+            serviceDetails: order.serviceDetails,
             uid: order.uid,
             ign: order.ign,
             popAmount: order.popAmount,
+            totalPrice: order.totalPrice,
+            deliveryContact: order.deliveryContact,
             status: order.status,
             adminNote: order.adminNote,
             createdAt: order.createdAt,
@@ -40,9 +45,14 @@ export async function GET(req: Request) {
       const list = await getOrdersByUid(uid.trim());
       const sanitized = list.map((order) => ({
         id: order.id,
+        serviceType: order.serviceType || "popularity",
+        serviceTitle: order.serviceTitle || "BGMI Popularity Delivery",
+        serviceDetails: order.serviceDetails,
         uid: order.uid,
         ign: order.ign,
         popAmount: order.popAmount,
+        totalPrice: order.totalPrice,
+        deliveryContact: order.deliveryContact,
         status: order.status,
         adminNote: order.adminNote,
         createdAt: order.createdAt,

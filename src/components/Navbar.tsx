@@ -49,7 +49,7 @@ export default function Navbar() {
               GRINDNATION
             </span>
             <span className="text-[10px] uppercase font-mono tracking-widest text-[#00FF88]/80 -mt-1">
-              Popularity Ops
+              Esports Store
             </span>
           </div>
         </Link>
@@ -61,6 +61,13 @@ export default function Navbar() {
             className="hidden sm:inline-flex items-center px-2.5 py-1.5 text-slate-300 hover:text-white transition-colors"
           >
             HOME
+          </Link>
+
+          <Link
+            href="/#services"
+            className="hidden sm:inline-flex items-center px-2.5 py-1.5 text-slate-300 hover:text-[#00FF88] transition-colors"
+          >
+            SERVICES
           </Link>
 
           <Link
