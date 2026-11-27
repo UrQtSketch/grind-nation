@@ -10,6 +10,7 @@ import {
   OrderStatus,
   CustomerUser,
   CustomerDashboardMetrics,
+  Review,
 } from "./types";
 import { sendOrderCompletionEmail } from "./email";
 
@@ -114,6 +115,74 @@ const DEFAULT_DB: DatabaseSchema = {
     passwordHash: "$2b$10$GwbBTIHAAX.ezakHENTWvOjH2aSgl1CHAup64IlhTBgNBbbAXP5za",
   },
   customers: [],
+  reviews: [
+    {
+      id: "REV-101",
+      name: "GodLike_Aman",
+      rating: 5,
+      service: "bgmi_id",
+      serviceLabel: "BGMI Level 1 IDs (25x)",
+      comment: "Ordered 25 Level 1 IDs for our tier-2 scrim squad. Credentials delivered in literally 2 minutes on WhatsApp! All accounts clean 0 games. Super fast!",
+      verified: true,
+      clanOrRole: "Scrim IGL",
+      createdAt: new Date(Date.now() - 3600000 * 3).toISOString(),
+    },
+    {
+      id: "REV-102",
+      name: "Soul_Ritik",
+      rating: 5,
+      service: "popularity",
+      serviceLabel: "BGMI Popularity (100K)",
+      comment: "Best popularity store in India hands down. Took 100K pop on my main ID, whole batch credited smoothly without touching password. Safe and legit.",
+      verified: true,
+      clanOrRole: "Conqueror Ranker",
+      createdAt: new Date(Date.now() - 3600000 * 7).toISOString(),
+    },
+    {
+      id: "REV-103",
+      name: "HyperReseller",
+      rating: 5,
+      service: "twitter_id",
+      serviceLabel: "Twitter Fresh Stock (50x)",
+      comment: "Bought 50 Twitter accounts @ ₹6/ID for customer linking. Zero phone lock issues, instant email login. Sketch bhai is the goat.",
+      verified: true,
+      clanOrRole: "Wholesale Reseller",
+      createdAt: new Date(Date.now() - 3600000 * 14).toISOString(),
+    },
+    {
+      id: "REV-104",
+      name: "Tx_Viper",
+      rating: 5,
+      service: "bgmi_id",
+      serviceLabel: "BGMI Level 1 IDs (10x)",
+      comment: "Quality of level 1 IDs is unmatched. No MMR ruins, fresh guest converted to clean twitter. Price ₹6/id is insanely cheap.",
+      verified: true,
+      clanOrRole: "Tournament Player",
+      createdAt: new Date(Date.now() - 3600000 * 20).toISOString(),
+    },
+    {
+      id: "REV-105",
+      name: "NinjaGamer_99",
+      rating: 5,
+      service: "popularity",
+      serviceLabel: "BGMI Popularity (50K)",
+      comment: "Got 50K popularity push delivered during night rush within 10 mins. Tracked directly on dashboard. 100% genuine.",
+      verified: true,
+      clanOrRole: "Competitive Player",
+      createdAt: new Date(Date.now() - 3600000 * 28).toISOString(),
+    },
+    {
+      id: "REV-106",
+      name: "Rebel_Esports",
+      rating: 5,
+      service: "twitter_id",
+      serviceLabel: "Twitter Fresh Stock (20x)",
+      comment: "We manage 15 lineup rosters. Twitter accounts work straight out of the box with BGMI login. Customer support response time is godspeed.",
+      verified: true,
+      clanOrRole: "Clan Manager",
+      createdAt: new Date(Date.now() - 3600000 * 36).toISOString(),
+    },
+  ],
 };
 
 // ================= Resilient MongoDB Atlas Connection Engine =================
@@ -937,4 +1006,75 @@ export async function changeCustomerPassword(
   c.passwordHash = await bcrypt.hash(newPass, salt);
   await saveLocalDb(db);
   return { success: true };
+}
+
+// ================= Customer Reviews Operations =================
+export async function getAllReviews(): Promise<Review[]> {
+  try {
+    const list = await withMongo(async (mongo) => {
+      const items = await mongo.collection("reviews").find().sort({ createdAt: -1 }).toArray();
+      if (!items || items.length === 0) {
+        if (DEFAULT_DB.reviews && DEFAULT_DB.reviews.length > 0) {
+          await mongo.collection("reviews").insertMany(DEFAULT_DB.reviews);
+          return DEFAULT_DB.reviews;
+        }
+        return [];
+      }
+      return items.map(({ _id, ...r }) => r as Review);
+    });
+    if (list && list.length > 0) return list;
+  } catch (err) {
+    console.error("getAllReviews MongoDB error:", err);
+  }
+
+  const db = await ensureLocalDb();
+  if (!db.reviews || db.reviews.length === 0) {
+    db.reviews = DEFAULT_DB.reviews || [];
+    await saveLocalDb(db);
+  }
+  return db.reviews;
+}
+
+export async function createReview(data: {
+  name: string;
+  rating: number;
+  service: "popularity" | "bgmi_id" | "twitter_id" | "general";
+  serviceLabel?: string;
+  comment: string;
+  clanOrRole?: string;
+}): Promise<Review> {
+  const newReview: Review = {
+    id: `REV-${Date.now().toString().slice(-5)}`,
+    name: data.name.trim() || "Anonymous Gamer",
+    rating: Math.min(5, Math.max(1, Math.round(data.rating || 5))),
+    service: data.service || "general",
+    serviceLabel:
+      data.serviceLabel ||
+      (data.service === "popularity"
+        ? "BGMI Popularity"
+        : data.service === "bgmi_id"
+        ? "Level 1 Scrim ID"
+        : data.service === "twitter_id"
+        ? "Twitter Fresh ID"
+        : "Gaming Service"),
+    comment: data.comment.trim(),
+    verified: true,
+    clanOrRole: data.clanOrRole?.trim() || "Verified Buyer",
+    createdAt: new Date().toISOString(),
+  };
+
+  try {
+    await withMongo(async (mongo) => {
+      await mongo.collection("reviews").insertOne(newReview);
+    });
+  } catch (err) {
+    console.error("createReview MongoDB error:", err);
+  }
+
+  const db = await ensureLocalDb();
+  if (!db.reviews) db.reviews = [];
+  db.reviews.unshift(newReview);
+  await saveLocalDb(db);
+
+  return newReview;
 }

@@ -92,11 +92,24 @@ export interface AdminUser {
   passwordHash: string;
 }
 
+export interface Review {
+  id: string;
+  name: string;
+  rating: number; // 1 to 5
+  service: 'popularity' | 'bgmi_id' | 'twitter_id' | 'general';
+  serviceLabel: string;
+  comment: string;
+  verified: boolean;
+  clanOrRole?: string;
+  createdAt: string;
+}
+
 export interface DatabaseSchema {
   stock: StockConfig;
   orders: Order[];
   admin: AdminUser;
   customers: CustomerUser[];
+  reviews?: Review[];
 }
 
 export interface DashboardStats {

@@ -22,6 +22,7 @@ import {
 } from "lucide-react";
 
 import { StockConfig } from "@/lib/types";
+import CustomerReviews from "@/components/CustomerReviews";
 
 interface StockData extends Partial<StockConfig> {
   availableStockK: number;
@@ -585,6 +586,9 @@ export default function HomePage() {
           </div>
         </div>
       </section>
+
+      {/* ================= LIVE CUSTOMER REVIEWS & ESPORTS COMMUNITY TICKER ================= */}
+      <CustomerReviews />
     </div>
   );
 }
