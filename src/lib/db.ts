@@ -2,11 +2,18 @@ import fs from "fs/promises";
 import path from "path";
 import bcrypt from "bcryptjs";
 import { MongoClient, Db } from "mongodb";
-import { DatabaseSchema, Order, StockConfig, DashboardStats, OrderStatus, CustomerUser } from "./types";
+import {
+  DatabaseSchema,
+  Order,
+  StockConfig,
+  DashboardStats,
+  OrderStatus,
+  CustomerUser,
+  CustomerDashboardMetrics,
+} from "./types";
+import { sendOrderCompletionEmail } from "./email";
 
 // Vercel Serverless & Cloud MongoDB Atlas Engine
-
-// ================= File-based paths & fallbacks =================
 const isVercel = process.env.VERCEL === "1";
 const BUNDLED_DB_FILE = path.join(process.cwd(), "data", "database.json");
 const DB_DIR = isVercel ? path.join("/tmp", "grindnation_data") : path.join(process.cwd(), "data");
@@ -29,6 +36,9 @@ const DEFAULT_DB: DatabaseSchema = {
   orders: [
     {
       id: "GN-84920",
+      userId: "CUST-482401",
+      customerName: "Viper",
+      customerEmail: "gamer1@grindnation.shop",
       uid: "518920381",
       ign: "ViperKing",
       popAmount: 20,
@@ -40,11 +50,16 @@ const DEFAULT_DB: DatabaseSchema = {
       upiRef: "UPI491829381029",
       status: "completed",
       adminNote: "Delivered in slot 1",
+      completionEmailSent: true,
+      completionEmailSentAt: new Date(Date.now() - 3600000 * 20).toISOString(),
       createdAt: new Date(Date.now() - 3600000 * 24).toISOString(),
       updatedAt: new Date(Date.now() - 3600000 * 20).toISOString(),
     },
     {
       id: "GN-84921",
+      userId: "CUST-482401",
+      customerName: "Viper",
+      customerEmail: "gamer1@grindnation.shop",
       uid: "582019482",
       ign: "ShadowStrike",
       popAmount: 10,
@@ -56,6 +71,7 @@ const DEFAULT_DB: DatabaseSchema = {
       upiRef: "UPI771928491023",
       status: "processing",
       adminNote: "Transfer in progress",
+      completionEmailSent: false,
       createdAt: new Date(Date.now() - 3600000 * 2).toISOString(),
       updatedAt: new Date(Date.now() - 3600000).toISOString(),
     },
@@ -75,7 +91,7 @@ async function getMongoDb(): Promise<Db | null> {
   let uri = process.env.MONGODB_URI;
   if (!uri) return null;
 
-  // Auto-sanitize if user pasted <db_username> literally
+  // Auto-sanitize if user pasted <db_username> placeholder
   if (uri.includes("<db_username>")) {
     uri = uri.replace("<db_username>", "sketchfallinlove_db_user");
   }
@@ -120,7 +136,6 @@ async function ensureLocalDb(): Promise<DatabaseSchema> {
   try {
     await fs.mkdir(DB_DIR, { recursive: true });
 
-    // If running on Vercel and DB_FILE doesn't exist yet in /tmp, copy from bundled data
     if (isVercel) {
       try {
         await fs.access(DB_FILE);
@@ -242,6 +257,7 @@ export async function createOrder(data: Omit<Order, "id" | "status" | "createdAt
     ...data,
     id: `GN-${randomSuffix}`,
     status: "pending",
+    completionEmailSent: false,
     createdAt: new Date().toISOString(),
     updatedAt: new Date().toISOString(),
   };
@@ -250,7 +266,7 @@ export async function createOrder(data: Omit<Order, "id" | "status" | "createdAt
   if (mongo) {
     await mongo.collection("orders").insertOne({ ...newOrder });
 
-    // Deduct stock
+    // Deduct stock safely
     if (data.serviceType === "popularity" && data.popAmount) {
       await mongo.collection("stock").updateOne(
         { _configId: "main" },
@@ -312,13 +328,45 @@ export async function updateOrder(id: string, patch: Partial<Order>): Promise<Or
   return db.orders[orderIndex];
 }
 
+/**
+ * Updates order status and automatically triggers the Order Completion Email
+ * if status transitions to 'completed'. Prevents duplicate email dispatch.
+ */
 export async function updateOrderStatus(
   id: string,
   status: OrderStatus,
-  adminNote?: string
+  adminNote?: string,
+  forceResendEmail: boolean = false
 ): Promise<Order | null> {
+  const existing = await getOrderById(id);
+  if (!existing) return null;
+
   const patch: Partial<Order> = { status };
   if (adminNote !== undefined) patch.adminNote = adminNote;
+
+  // Trigger Automatic Order Completion Email System
+  if (status === "completed" && (!existing.completionEmailSent || forceResendEmail)) {
+    try {
+      let customerName = existing.customerName || "Valued Customer";
+      if (!existing.customerName && existing.customerEmail) {
+        const cust = await getCustomerByEmail(existing.customerEmail);
+        if (cust?.name) customerName = cust.name;
+      }
+
+      const emailResult = await sendOrderCompletionEmail(existing, customerName);
+      if (emailResult.success) {
+        patch.completionEmailSent = true;
+        patch.completionEmailSentAt = new Date().toISOString();
+        patch.completionEmailError = undefined;
+      } else {
+        patch.completionEmailError = emailResult.error || "Failed to dispatch email";
+      }
+    } catch (err: any) {
+      console.error("Error triggering completion email:", err);
+      patch.completionEmailError = err.message || "Email automation trigger error";
+    }
+  }
+
   return updateOrder(id, patch);
 }
 
@@ -537,19 +585,184 @@ export async function getCustomerByEmail(
   };
 }
 
-export async function getCustomerOrders(email: string): Promise<Order[]> {
-  const cleanEmail = email.toLowerCase().trim();
+export async function getCustomerById(
+  id: string
+): Promise<{ id: string; email: string; name?: string; createdAt?: string } | null> {
   const mongo = await getMongoDb();
+  if (mongo) {
+    const customer = await mongo.collection("customers").findOne({ id });
+    if (!customer) return null;
+    return {
+      id: customer.id,
+      email: customer.email,
+      name: customer.name,
+      createdAt: customer.createdAt,
+    };
+  }
 
+  const db = await ensureLocalDb();
+  const customer = db.customers.find((c) => c.id === id);
+  if (!customer) return null;
+
+  return {
+    id: customer.id,
+    email: customer.email,
+    name: customer.name,
+    createdAt: customer.createdAt,
+  };
+}
+
+/**
+ * Returns all orders associated with a customer.
+ * Matches by permanent userId OR customerEmail for 100% cross-device & backward compatibility.
+ */
+export async function getCustomerOrders(identifier: string, emailFallback?: string): Promise<Order[]> {
+  const cleanId = identifier.trim();
+  const cleanEmail = (emailFallback || identifier).toLowerCase().trim();
+
+  const mongo = await getMongoDb();
   if (mongo) {
     const list = await mongo.collection("orders").find({
-      customerEmail: { $regex: new RegExp(`^${cleanEmail}$`, "i") },
+      $or: [
+        { userId: cleanId },
+        { customerEmail: { $regex: new RegExp(`^${cleanEmail}$`, "i") } },
+      ],
     }).sort({ createdAt: -1 }).toArray();
     return list.map(({ _id, ...o }) => o as Order);
   }
 
   const db = await ensureLocalDb();
   return db.orders
-    .filter((o) => o.customerEmail && o.customerEmail.toLowerCase() === cleanEmail)
+    .filter(
+      (o) =>
+        (o.userId && o.userId === cleanId) ||
+        (o.customerEmail && o.customerEmail.toLowerCase() === cleanEmail)
+    )
     .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+}
+
+/**
+ * Computes dashboard KPI metrics for the customer account.
+ */
+export async function getCustomerMetrics(userId: string, email: string): Promise<CustomerDashboardMetrics> {
+  const orders = await getCustomerOrders(userId, email);
+  const totalOrders = orders.length;
+  const pendingOrders = orders.filter((o) => o.status === "pending" || o.status === "processing").length;
+  const completedOrders = orders.filter((o) => o.status === "completed").length;
+  const totalSpentINR = orders
+    .filter((o) => o.status === "completed")
+    .reduce((sum, o) => sum + (o.totalPrice || 0), 0);
+
+  return {
+    totalOrders,
+    pendingOrders,
+    completedOrders,
+    totalSpentINR,
+  };
+}
+
+// ================= Password Reset & Self-Service =================
+export async function requestCustomerPasswordReset(
+  email: string
+): Promise<{ token: string; email: string; name?: string } | null> {
+  const cleanEmail = email.toLowerCase().trim();
+  const token = Math.floor(100000 + Math.random() * 900000).toString(); // 6-digit verification code
+  const expiry = new Date(Date.now() + 15 * 60 * 1000).toISOString(); // 15 mins validity
+
+  const mongo = await getMongoDb();
+  if (mongo) {
+    const cust = await mongo.collection("customers").findOneAndUpdate(
+      { email: { $regex: new RegExp(`^${cleanEmail}$`, "i") } },
+      { $set: { resetToken: token, resetTokenExpiry: expiry } },
+      { returnDocument: "after" }
+    );
+    if (!cust) return null;
+    return { token, email: cleanEmail, name: (cust as any).name };
+  }
+
+  const db = await ensureLocalDb();
+  const c = db.customers.find((cust) => cust.email.toLowerCase() === cleanEmail);
+  if (!c) return null;
+  c.resetToken = token;
+  c.resetTokenExpiry = expiry;
+  await saveLocalDb(db);
+  return { token, email: cleanEmail, name: c.name };
+}
+
+export async function resetCustomerPassword(
+  email: string,
+  token: string,
+  newPass: string
+): Promise<boolean> {
+  const cleanEmail = email.toLowerCase().trim();
+  const salt = await bcrypt.genSalt(10);
+  const passwordHash = await bcrypt.hash(newPass, salt);
+  const now = new Date().toISOString();
+
+  const mongo = await getMongoDb();
+  if (mongo) {
+    const cust = await mongo.collection("customers").findOne({
+      email: { $regex: new RegExp(`^${cleanEmail}$`, "i") },
+      resetToken: token,
+      resetTokenExpiry: { $gt: now },
+    });
+    if (!cust) return false;
+
+    await mongo.collection("customers").updateOne(
+      { _id: cust._id },
+      { $set: { passwordHash }, $unset: { resetToken: "", resetTokenExpiry: "" } }
+    );
+    return true;
+  }
+
+  const db = await ensureLocalDb();
+  const c = db.customers.find(
+    (cust) =>
+      cust.email.toLowerCase() === cleanEmail &&
+      cust.resetToken === token &&
+      cust.resetTokenExpiry &&
+      cust.resetTokenExpiry > now
+  );
+  if (!c) return false;
+
+  c.passwordHash = passwordHash;
+  delete c.resetToken;
+  delete c.resetTokenExpiry;
+  await saveLocalDb(db);
+  return true;
+}
+
+export async function changeCustomerPassword(
+  userId: string,
+  currentPass: string,
+  newPass: string
+): Promise<{ success: boolean; error?: string }> {
+  const mongo = await getMongoDb();
+  if (mongo) {
+    const cust = await mongo.collection("customers").findOne({ id: userId });
+    if (!cust) return { success: false, error: "Account not found." };
+
+    const valid = await bcrypt.compare(currentPass, (cust as any).passwordHash);
+    if (!valid) return { success: false, error: "Current password is incorrect." };
+
+    const salt = await bcrypt.genSalt(10);
+    const passwordHash = await bcrypt.hash(newPass, salt);
+    await mongo.collection("customers").updateOne(
+      { _id: cust._id },
+      { $set: { passwordHash } }
+    );
+    return { success: true };
+  }
+
+  const db = await ensureLocalDb();
+  const c = db.customers.find((cust) => cust.id === userId);
+  if (!c) return { success: false, error: "Account not found." };
+
+  const valid = await bcrypt.compare(currentPass, c.passwordHash);
+  if (!valid) return { success: false, error: "Current password is incorrect." };
+
+  const salt = await bcrypt.genSalt(10);
+  c.passwordHash = await bcrypt.hash(newPass, salt);
+  await saveLocalDb(db);
+  return { success: true };
 }

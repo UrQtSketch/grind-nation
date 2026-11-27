@@ -76,6 +76,9 @@ export async function POST(req: Request) {
     }
 
     const newOrder = await createOrder({
+      userId: customer.id,
+      customerEmail: customer.email,
+      customerName: customer.name || customer.email.split("@")[0],
       serviceType,
       serviceTitle,
       serviceDetails: serviceDetails || undefined,
@@ -85,7 +88,6 @@ export async function POST(req: Request) {
       popAmount: parsedPop,
       ratePerK: parsedRate,
       totalPrice: calculatedTotal,
-      customerEmail: customer.email,
       upiRef: upiRef ? String(upiRef).trim() : undefined,
       paymentScreenshot: paymentScreenshot || undefined,
     });

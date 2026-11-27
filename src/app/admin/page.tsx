@@ -69,6 +69,7 @@ export default function AdminDashboardPage() {
 
   // Screenshot Preview Modal
   const [previewImage, setPreviewImage] = useState<string | null>(null);
+  const [resendingEmailId, setResendingEmailId] = useState<string | null>(null);
 
   // Check auth on mount
   useEffect(() => {
@@ -250,6 +251,37 @@ export default function AdminDashboardPage() {
       }
     } catch (err) {
       console.error(err);
+    }
+  }
+
+  // Resend or retry order completion email
+  async function handleResendEmail(orderId: string) {
+    try {
+      setResendingEmailId(orderId);
+      const res = await fetch(`/api/orders/${orderId}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ resendEmail: true }),
+      });
+
+      if (res.ok) {
+        const data = await res.json();
+        setOrders((prev) =>
+          prev.map((o) =>
+            o.id === orderId
+              ? data.order || { ...o, completionEmailSent: true, completionEmailError: undefined }
+              : o
+          )
+        );
+        alert(`Order completion email successfully triggered for #${orderId}!`);
+      } else {
+        const data = await res.json();
+        alert(`Email dispatch failed: ${data.error || "Unknown server error"}`);
+      }
+    } catch (err: any) {
+      alert(`Error triggering email: ${err.message}`);
+    } finally {
+      setResendingEmailId(null);
     }
   }
 
@@ -684,7 +716,7 @@ export default function AdminDashboardPage() {
                 <th className="py-3 px-4">Amount / Price</th>
                 <th className="py-3 px-4">Delivery Channel</th>
                 <th className="py-3 px-4">Proof &amp; UTR</th>
-                <th className="py-3 px-4">Status</th>
+                <th className="py-3 px-4">Status &amp; Email</th>
                 <th className="py-3 px-4">Admin Note</th>
                 <th className="py-3 px-4 text-right">Actions</th>
               </tr>
@@ -716,9 +748,19 @@ export default function AdminDashboardPage() {
                             <Copy className="w-3 h-3" />
                           </button>
                         </div>
+                        {order.userId && (
+                          <div className="text-[10px] text-cyan-400 font-mono mt-0.5 font-semibold">
+                            ID: {order.userId}
+                          </div>
+                        )}
                         <div className="text-[10px] text-[#00FF88] mt-0.5 font-medium">
                           {order.customerEmail || "Guest"}
                         </div>
+                        {order.customerName && (
+                          <div className="text-[10px] text-slate-400">
+                            {order.customerName}
+                          </div>
+                        )}
                         <div className="text-[10px] text-slate-500">
                           {new Date(order.createdAt).toLocaleDateString()}{" "}
                           {new Date(order.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
@@ -845,7 +887,7 @@ export default function AdminDashboardPage() {
                         )}
                       </td>
 
-                      {/* Status Dropdown */}
+                      {/* Status Dropdown & Email Automation Badge */}
                       <td className="py-3 px-4 whitespace-nowrap">
                         <select
                           value={order.status}
@@ -867,6 +909,48 @@ export default function AdminDashboardPage() {
                           <option value="completed">Completed</option>
                           <option value="rejected">Rejected</option>
                         </select>
+
+                        {/* Order Completion Email Status */}
+                        {order.status === "completed" && (
+                          <div className="mt-1.5 flex items-center gap-1.5">
+                            {order.completionEmailSent ? (
+                              <span
+                                className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-[10px]"
+                                title={
+                                  order.completionEmailSentAt
+                                    ? `Dispatched: ${new Date(order.completionEmailSentAt).toLocaleString()}`
+                                    : "Email delivered"
+                                }
+                              >
+                                <Check className="w-2.5 h-2.5" />
+                                <span>Email Sent</span>
+                              </span>
+                            ) : order.completionEmailError ? (
+                              <span
+                                className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-red-500/10 border border-red-500/30 text-red-400 text-[10px]"
+                                title={order.completionEmailError}
+                              >
+                                <AlertCircle className="w-2.5 h-2.5" />
+                                <span>Failed</span>
+                              </span>
+                            ) : (
+                              <span className="text-[10px] text-slate-500 flex items-center gap-1">
+                                <Mail className="w-2.5 h-2.5" />
+                                <span>Pending</span>
+                              </span>
+                            )}
+
+                            <button
+                              onClick={() => handleResendEmail(order.id)}
+                              disabled={resendingEmailId === order.id}
+                              className="text-[10px] text-slate-400 hover:text-white flex items-center gap-0.5 hover:underline"
+                              title="Resend completion email to customer"
+                            >
+                              <Mail className="w-2.5 h-2.5 text-slate-400" />
+                              <span>{resendingEmailId === order.id ? "..." : "Resend"}</span>
+                            </button>
+                          </div>
+                        )}
                       </td>
 
                       {/* Admin Note */}

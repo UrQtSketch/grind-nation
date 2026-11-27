@@ -4,6 +4,9 @@ export type ServiceType = 'popularity' | 'bgmi_id' | 'twitter_id' | 'gold_id' | 
 
 export interface Order {
   id: string;
+  userId?: string; // Permanent Unique Customer ID (e.g. CUST-482401)
+  customerName?: string;
+  customerEmail?: string;
   serviceType?: ServiceType;
   serviceTitle?: string;
   uid: string;
@@ -19,17 +22,21 @@ export interface Order {
   upiRef?: string;
   paymentScreenshot?: string; // base64 or URL
   status: OrderStatus;
-  customerEmail?: string;
   adminNote?: string;
+  completionEmailSent?: boolean;
+  completionEmailSentAt?: string;
+  completionEmailError?: string;
   createdAt: string;
   updatedAt: string;
 }
 
 export interface CustomerUser {
-  id: string;
+  id: string; // Permanent Unique Customer ID (e.g. CUST-482401)
   email: string;
   passwordHash: string;
   name?: string;
+  resetToken?: string;
+  resetTokenExpiry?: string;
   createdAt: string;
 }
 
@@ -65,4 +72,11 @@ export interface DashboardStats {
   totalPopDeliveredK: number;
   totalRevenueINR: number;
   availableStockK: number;
+}
+
+export interface CustomerDashboardMetrics {
+  totalOrders: number;
+  pendingOrders: number;
+  completedOrders: number;
+  totalSpentINR: number;
 }
