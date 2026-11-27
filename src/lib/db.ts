@@ -26,20 +26,22 @@ const DEFAULT_DB: DatabaseSchema = {
     defaultRatePerK: 50,
     isOrdersOpen: true,
 
-    // Level 1 IDs
-    bgmiLevel1Stock: 48,
-    bgmi1xPrice: 49,
-    bgmi3xPrice: 129,
-    bgmi5xPrice: 199,
-    bgmi10xPrice: 349,
+    // Level 1 IDs (Custom Quantity @ 6rs/id)
+    bgmiLevel1Stock: 500,
+    bgmiIdRate: 6,
+    bgmi1xPrice: 6,
+    bgmi3xPrice: 18,
+    bgmi5xPrice: 30,
+    bgmi10xPrice: 60,
     isBgmiIdOpen: true,
 
-    // Twitter IDs
-    twitterFreshStock: 120,
-    twitter1xPrice: 35,
-    twitter3xPrice: 99,
-    twitter5xPrice: 159,
-    twitter10xPrice: 299,
+    // Twitter IDs (Custom Quantity @ 6rs/id)
+    twitterFreshStock: 500,
+    twitterIdRate: 6,
+    twitter1xPrice: 6,
+    twitter3xPrice: 18,
+    twitter5xPrice: 30,
+    twitter10xPrice: 60,
     isTwitterIdOpen: true,
 
     // Gold IDs
@@ -284,7 +286,7 @@ export async function getStockConfig(): Promise<StockConfig> {
       const stockDoc = await mongo.collection("stock").findOne({ _configId: "main" });
       if (stockDoc) {
         const { _id, _configId, ...cfg } = stockDoc as any;
-        return cfg as StockConfig;
+        return { ...DEFAULT_DB.stock, ...cfg } as StockConfig;
       }
       return DEFAULT_DB.stock;
     });
@@ -294,7 +296,7 @@ export async function getStockConfig(): Promise<StockConfig> {
   }
 
   const db = await ensureLocalDb();
-  return db?.stock || DEFAULT_DB.stock;
+  return { ...DEFAULT_DB.stock, ...(db?.stock || {}) };
 }
 
 export async function updateStockConfig(patch: Partial<StockConfig>): Promise<StockConfig> {

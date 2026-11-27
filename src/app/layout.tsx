@@ -21,7 +21,7 @@ const jetbrainsMono = JetBrains_Mono({
 
 export const metadata: Metadata = {
   title: "GRINDNATION | Premium Esports & Gaming Assets Store",
-  description: "Next-gen automated BGMI popularity, level 1 scrim IDs, Twitter link accounts, Gold IDs, and direct UC delivery platform.",
+  description: "Next-gen automated BGMI popularity, fresh level 1 scrim IDs, and verified Twitter link accounts @ 6rs/id.",
 };
 
 export default function RootLayout({

@@ -16,8 +16,6 @@ import {
   TrendingUp,
   Sparkles,
   Gamepad2,
-  Crown,
-  Diamond,
   ShoppingBag,
   Flame,
   Check,
@@ -103,17 +101,17 @@ export default function HomePage() {
       icon: Gamepad2,
       accentColor: "#06B6D4",
       glowClass: "group-hover:border-cyan-400/50 group-hover:shadow-[0_0_25px_rgba(6,182,212,0.15)]",
-      badge: "ESPORTS READY &bull; FRESH",
+      badge: "₹6 / ID &bull; ANY QUANTITY",
       badgeColor: "bg-cyan-500/10 text-cyan-400 border-cyan-500/30",
-      price: `From ₹${stockData.bgmi1xPrice ?? 49}`,
-      priceSub: "Singles, 3x, 5x & 10x Team Packs",
-      stock: `${loading ? "---" : (stockData.bgmiLevel1Stock ?? 48)}+ Accounts Ready`,
-      desc: "Fresh unranked Level 1 accounts with clean KD and untouched stats. Ready immediately for competitive tier scrims, tournaments, and smurfing.",
+      price: `₹${stockData.bgmiIdRate ?? 6} / ID`,
+      priceSub: "Custom quantity (buy 1 to 500+)",
+      stock: `${loading ? "---" : (stockData.bgmiLevel1Stock ?? 500)}+ Accounts Ready`,
+      desc: "Fresh unranked Level 1 accounts with clean KD and untouched stats. Buy as many as you want at ₹6/ID for competitive tier scrims and smurfing.",
       features: [
         "Fresh clean stats & 0 games played",
         "Untouched KD ready for scrim verification",
+        "Order custom quantity (1 to 500+ accounts)",
         "Fast credential delivery via WhatsApp/Telegram",
-        "Bulk team packs starting at ₹349 for 10x",
       ],
       ctaText: "BUY LEVEL 1 IDS",
       href: "/order?service=bgmi_id",
@@ -125,64 +123,20 @@ export default function HomePage() {
       icon: Send,
       accentColor: "#38BDF8",
       glowClass: "group-hover:border-sky-400/50 group-hover:shadow-[0_0_25px_rgba(56,189,248,0.15)]",
-      badge: "NO PHONE LOCK &bull; VERIFIED",
+      badge: "₹6 / ID &bull; NO PHONE LOCK",
       badgeColor: "bg-sky-500/10 text-sky-400 border-sky-500/30",
-      price: `From ₹${stockData.twitter1xPrice ?? 35}`,
-      priceSub: "1x, 3x, 5x & 10x Reseller Packs",
-      stock: `${loading ? "---" : (stockData.twitterFreshStock ?? 120)}+ Accounts Ready`,
-      desc: "Clean, email-verified Twitter/X accounts ready for direct linking to BGMI. Zero phone number locks, no OTP loops, and instant credential dispatch.",
+      price: `₹${stockData.twitterIdRate ?? 6} / ID`,
+      priceSub: "Custom quantity (buy 1 to 500+)",
+      stock: `${loading ? "---" : (stockData.twitterFreshStock ?? 500)}+ Accounts Ready`,
+      desc: "Clean, email-verified Twitter/X accounts ready for direct linking to BGMI. Zero phone number locks, no OTP loops, and buy as many as you need at ₹6/ID.",
       features: [
         "Email verified with full access credentials",
         "Zero phone number binding or verification locks",
+        "Order custom quantity (1 to 500+ accounts)",
         "Instant link to BGMI / Krafton games",
-        "Wholesale reseller packs starting at ₹299 for 10x",
       ],
       ctaText: "GET TWITTER ACCOUNTS",
       href: "/order?service=twitter_id",
-    },
-    {
-      id: "gold_id",
-      title: "BGMI Gold ID Making",
-      subtitle: "Prestige Tier + Stylized Names",
-      icon: Crown,
-      accentColor: "#F59E0B",
-      glowClass: "group-hover:border-amber-400/50 group-hover:shadow-[0_0_25px_rgba(245,158,11,0.15)]",
-      badge: "CUSTOM CRAFTED &bull; PRESTIGE",
-      badgeColor: "bg-amber-500/10 text-amber-400 border-amber-500/30",
-      price: `From ₹${stockData.goldCustomPrice ?? 199}`,
-      priceSub: "Custom, Combo & Clan Packs",
-      stock: `${stockData.goldIdStock ?? 15} Crafting Slots Ready`,
-      desc: "Make your presence felt with a custom crafted Gold Tier account featuring stylized fonts, custom symbols, and optional popularity starter bundles.",
-      features: [
-        "Custom stylized IGN with Japanese/aesthetic symbols",
-        "Gold tier account setup completed",
-        "Optional 10K Popularity combo bundle (₹449)",
-        "Clan squad matching batch available (3 IDs)",
-      ],
-      ctaText: "CRAFT GOLD ID",
-      href: "/order?service=gold_id",
-    },
-    {
-      id: "bgmi_uc",
-      title: "BGMI UC Packs & Top-Up",
-      subtitle: "Direct Character UID Recharge",
-      icon: Diamond,
-      accentColor: "#A855F7",
-      glowClass: "group-hover:border-purple-500/50 group-hover:shadow-[0_0_25px_rgba(168,85,247,0.15)]",
-      badge: "DIRECT UID &bull; BONUS UC",
-      badgeColor: "bg-purple-500/10 text-purple-400 border-purple-500/30",
-      price: `From ₹${stockData.uc60Price ?? 75}`,
-      priceSub: "60 UC up to 3,850 UC Whales",
-      stock: `${stockData.bgmiUcStock ?? 500} Packs Ready`,
-      desc: "Official Unknown Cash (UC) top-up delivered directly to your Character UID. Get your Royal Pass, elite crate spins, and premium weapon upgrades safely.",
-      features: [
-        "Direct UID top-up (no game login needed)",
-        "Royal Pass 385 UC pack available @ ₹380",
-        "High-value whale packs with maximum bonus UC",
-        "100% verified & ban-safe top-up pathway",
-      ],
-      ctaText: "TOP-UP UC NOW",
-      href: "/order?service=bgmi_uc",
     },
   ];
 
@@ -209,7 +163,7 @@ export default function HomePage() {
             </h1>
             <p className="text-slate-400 text-sm sm:text-base max-w-xl font-normal leading-relaxed mt-2">
               India&apos;s premier competitive gaming store. Instant BGMI Popularity, Fresh Level 1 Scrim Accounts, 
-              clean Twitter link IDs, custom Gold IDs, and direct UID UC top-up. Zero ban risk, verified stock, and 24/7 execution.
+              and clean Twitter link IDs @ ₹6/ID with zero phone lock. Zero ban risk, verified stock, and 24/7 execution.
             </p>
           </div>
 
@@ -249,22 +203,22 @@ export default function HomePage() {
                 <span className="text-[10px] font-mono uppercase text-slate-400 block">Level 1 IDs</span>
                 <div className="flex items-baseline gap-1 mt-1">
                   <span className="text-2xl font-mono font-black text-white">
-                    {loading ? "---" : stockData.bgmiLevel1Stock}+
+                    {loading ? "---" : (stockData.bgmiLevel1Stock ?? 500)}+
                   </span>
                   <span className="text-sm font-mono font-bold text-cyan-400">Ready</span>
                 </div>
-                <span className="text-[10px] font-mono text-cyan-400">From ₹49 / ID</span>
+                <span className="text-[10px] font-mono text-cyan-400">₹{stockData.bgmiIdRate ?? 6} / ID</span>
               </div>
 
               <div className="bg-black/40 p-3 rounded-lg border border-white/5">
                 <span className="text-[10px] font-mono uppercase text-slate-400 block">Twitter Accounts</span>
                 <div className="flex items-baseline gap-1 mt-1">
                   <span className="text-2xl font-mono font-black text-white">
-                    {loading ? "---" : stockData.twitterFreshStock}+
+                    {loading ? "---" : (stockData.twitterFreshStock ?? 500)}+
                   </span>
                   <span className="text-sm font-mono font-bold text-sky-400">Ready</span>
                 </div>
-                <span className="text-[10px] font-mono text-sky-400">From ₹35 / Acc</span>
+                <span className="text-[10px] font-mono text-sky-400">₹{stockData.twitterIdRate ?? 6} / ID</span>
               </div>
             </div>
           </div>
@@ -369,18 +323,15 @@ export default function HomePage() {
           </p>
         </div>
 
-        {/* 5-Item Bento Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {SERVICES.map((srv, idx) => {
+        {/* 3-Item Service Grid */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          {SERVICES.map((srv) => {
             const Icon = srv.icon;
-            const isFeatured = idx === 0;
 
             return (
               <div
                 key={srv.id}
-                className={`cyber-card rounded-2xl p-6 sm:p-7 border border-white/10 bg-[#0F1420]/90 flex flex-col justify-between transition-all duration-300 relative overflow-hidden group hover:-translate-y-1 ${srv.glowClass} ${
-                  isFeatured ? "md:col-span-2 lg:col-span-1 border-[#00FF88]/30 bg-gradient-to-b from-[#0F1420] to-[#0A0D14]" : ""
-                }`}
+                className={`cyber-card rounded-2xl p-6 sm:p-7 border border-white/10 bg-[#0F1420]/90 flex flex-col justify-between transition-all duration-300 relative overflow-hidden group hover:-translate-y-1 ${srv.glowClass}`}
               >
                 {/* Top Corner Neon Accent */}
                 <div
@@ -454,12 +405,7 @@ export default function HomePage() {
 
                   <Link
                     href={srv.href}
-                    className="w-full py-3 rounded font-mono font-bold text-xs tracking-wider uppercase flex items-center justify-center gap-2 transition-all border group-hover:brightness-110"
-                    style={{
-                      backgroundColor: isFeatured ? "#00FF88" : "rgba(255,255,255,0.05)",
-                      color: isFeatured ? "#000000" : "#FFFFFF",
-                      borderColor: isFeatured ? "#00FF88" : "rgba(255,255,255,0.15)",
-                    }}
+                    className="w-full py-3 rounded font-mono font-bold text-xs tracking-wider uppercase flex items-center justify-center gap-2 transition-all border bg-white/[0.05] hover:bg-[#00FF88] text-white hover:text-black border-white/15 hover:border-[#00FF88] glow-green-hover"
                   >
                     <span>{srv.ctaText}</span>
                     <ArrowRight className="w-3.5 h-3.5" />

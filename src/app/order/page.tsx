@@ -23,9 +23,9 @@ import {
   Upload,
   Gamepad2,
   Send,
-  Crown,
-  Diamond,
   Zap,
+  Plus,
+  Minus,
 } from "lucide-react";
 import { Order, ServiceType, StockConfig } from "@/lib/types";
 
@@ -33,52 +33,23 @@ interface StockConfigResponse extends Partial<StockConfig> {
   stock?: number;
 }
 
-// Preset Packs for other services
-const BGMI_ID_PACKS = [
-  { id: "id_1", title: "1x Fresh Level 1 ID", price: 49, badge: "Starter", desc: "Fresh unranked scrim account" },
-  { id: "id_3", title: "3x Scrim Smurf Pack", price: 129, badge: "Popular", desc: "3x Clean Level 1 IDs (Save ₹18)" },
-  { id: "id_5", title: "5x Competitive Bulk", price: 199, badge: "Best Value", desc: "5x Clean Level 1 IDs (Save ₹46)" },
-  { id: "id_10", title: "10x Team Bulk Pack", price: 349, badge: "Squad Pack", desc: "10x Level 1 IDs for scrim roster" },
-];
-
-const TWITTER_ID_PACKS = [
-  { id: "tw_1", title: "1x Twitter Fresh Account", price: 35, badge: "Single", desc: "Email verified, ready to link" },
-  { id: "tw_3", title: "3x Twitter Accounts Pack", price: 99, badge: "Most Popular", desc: "3x Fresh accounts for multiple links" },
-  { id: "tw_5", title: "5x Twitter Accounts Pack", price: 159, badge: "Best Deal", desc: "5x Fresh accounts (Save ₹16)" },
-  { id: "tw_10", title: "10x Bulk Reseller Pack", price: 299, badge: "Reseller", desc: "10x Fresh accounts ready to dispatch" },
-];
-
-const GOLD_ID_PACKS = [
-  { id: "gold_custom", title: "Custom Stylized Gold ID", price: 199, badge: "Custom", desc: "Crafted Gold Tier + Stylized Name" },
-  { id: "gold_starter", title: "Gold ID + 10K Pop Combo", price: 449, badge: "Combo Deal", desc: "Gold tier account + 10,000 popularity push" },
-  { id: "gold_squad", title: "Squad Gold ID Batch (3 IDs)", price: 549, badge: "Clan Pack", desc: "3x Matching Gold Tier accounts for team" },
-];
-
-const BGMI_UC_PACKS = [
-  { id: "uc_60", title: "60 UC Direct", price: 75, badge: "Instant", desc: "60 UC direct to in-game UID" },
-  { id: "uc_385", title: "385 UC [325 + 60 Bonus]", price: 380, badge: "Popular", desc: "Royal Pass starter pack" },
-  { id: "uc_720", title: "720 UC [660 + 60 Bonus]", price: 749, badge: "Best Seller", desc: "Full Elite Pass Upgrade" },
-  { id: "uc_1800", title: "1,800 UC [1500 + 300 Bonus]", price: 1850, badge: "High Value", desc: "Crate & Lucky Spin Pack" },
-  { id: "uc_3850", title: "3,850 UC [3000 + 850 Bonus]", price: 3799, badge: "Pro Whale", desc: "Maximum bonus rate" },
-];
-
 function OrderFlow() {
   const searchParams = useSearchParams();
-  const initialService = (searchParams.get("service") as ServiceType) || "popularity";
+  const rawService = searchParams.get("service") as ServiceType;
+  const initialService: ServiceType =
+    rawService === "bgmi_id" || rawService === "twitter_id" ? rawService : "popularity";
 
   // Step state: 1 = Details, 2 = Payment QR, 3 = Confirmation (0 = optional auth modal)
   const [step, setStep] = useState<0 | 1 | 2 | 3>(1);
   const [currentUser, setCurrentUser] = useState<any | null>(null);
   const [loadingUser, setLoadingUser] = useState(true);
 
-  // Selected Service
+  // Selected Service (Only 3 Services: Popularity, Level 1 IDs, Twitter IDs)
   const [serviceType, setServiceType] = useState<ServiceType>(initialService);
 
-  // Service pack selections (ID tracking)
-  const [selectedBgmiPackId, setSelectedBgmiPackId] = useState("id_1");
-  const [selectedTwitterPackId, setSelectedTwitterPackId] = useState("tw_1");
-  const [selectedGoldPackId, setSelectedGoldPackId] = useState("gold_custom");
-  const [selectedUcPackId, setSelectedUcPackId] = useState("uc_385");
+  // Custom Quantities for BGMI Level 1 IDs and Twitter IDs (Default 5)
+  const [bgmiQuantity, setBgmiQuantity] = useState<string>("5");
+  const [twitterQuantity, setTwitterQuantity] = useState<string>("5");
 
   // Auth Form State (for Step 0)
   const [authMode, setAuthMode] = useState<"register" | "login">("register");
@@ -97,7 +68,6 @@ function OrderFlow() {
   const [popAmount, setPopAmount] = useState<string>("10");
   const [ratePerK, setRatePerK] = useState<string>("50");
   const [deliveryContact, setDeliveryContact] = useState("");
-  const [customStylizedName, setCustomStylizedName] = useState("");
 
   // Created order (Step 2)
   const [createdOrder, setCreatedOrder] = useState<Order | null>(null);
@@ -153,44 +123,14 @@ function OrderFlow() {
   // Sync serviceType if query parameter changes
   useEffect(() => {
     const srv = searchParams.get("service") as ServiceType;
-    if (srv && ["popularity", "bgmi_id", "twitter_id", "gold_id", "bgmi_uc"].includes(srv)) {
+    if (srv && ["popularity", "bgmi_id", "twitter_id"].includes(srv)) {
       setServiceType(srv);
     }
   }, [searchParams]);
 
-  // Dynamic packs reading live admin prices
-  const bgmiPacks = [
-    { id: "id_1", title: "1x Fresh Level 1 ID", price: config?.bgmi1xPrice ?? 49, badge: "Starter", desc: "Fresh unranked scrim account" },
-    { id: "id_3", title: "3x Scrim Smurf Pack", price: config?.bgmi3xPrice ?? 129, badge: "Popular", desc: "3x Clean Level 1 IDs (Save ₹18)" },
-    { id: "id_5", title: "5x Competitive Bulk", price: config?.bgmi5xPrice ?? 199, badge: "Best Value", desc: "5x Clean Level 1 IDs (Save ₹46)" },
-    { id: "id_10", title: "10x Team Bulk Pack", price: config?.bgmi10xPrice ?? 349, badge: "Squad Pack", desc: "10x Level 1 IDs for scrim roster" },
-  ];
-
-  const twitterPacks = [
-    { id: "tw_1", title: "1x Twitter Fresh Account", price: config?.twitter1xPrice ?? 35, badge: "Single", desc: "Email verified, ready to link" },
-    { id: "tw_3", title: "3x Twitter Accounts Pack", price: config?.twitter3xPrice ?? 99, badge: "Most Popular", desc: "3x Fresh accounts for multiple links" },
-    { id: "tw_5", title: "5x Twitter Accounts Pack", price: config?.twitter5xPrice ?? 159, badge: "Best Deal", desc: "5x Fresh accounts (Save ₹16)" },
-    { id: "tw_10", title: "10x Bulk Reseller Pack", price: config?.twitter10xPrice ?? 299, badge: "Reseller", desc: "10x Fresh accounts ready to dispatch" },
-  ];
-
-  const goldPacks = [
-    { id: "gold_custom", title: "Custom Stylized Gold ID", price: config?.goldCustomPrice ?? 199, badge: "Custom", desc: "Crafted Gold Tier + Stylized Name" },
-    { id: "gold_starter", title: "Gold ID + 10K Pop Combo", price: config?.goldComboPrice ?? 449, badge: "Combo Deal", desc: "Gold tier account + 10,000 popularity push" },
-    { id: "gold_squad", title: "Squad Gold ID Batch (3 IDs)", price: config?.goldSquadPrice ?? 549, badge: "Clan Pack", desc: "3x Matching Gold Tier accounts for team" },
-  ];
-
-  const ucPacks = [
-    { id: "uc_60", title: "60 UC Direct", price: config?.uc60Price ?? 75, badge: "Instant", desc: "60 UC direct to in-game UID" },
-    { id: "uc_385", title: "385 UC [325 + 60 Bonus]", price: config?.uc385Price ?? 380, badge: "Popular", desc: "Royal Pass starter pack" },
-    { id: "uc_720", title: "720 UC [660 + 60 Bonus]", price: config?.uc720Price ?? 749, badge: "Best Seller", desc: "Full Elite Pass Upgrade" },
-    { id: "uc_1800", title: "1,800 UC [1500 + 300 Bonus]", price: config?.uc1800Price ?? 1850, badge: "High Value", desc: "Crate & Lucky Spin Pack" },
-    { id: "uc_3850", title: "3,850 UC [3000 + 850 Bonus]", price: config?.uc3850Price ?? 3799, badge: "Pro Whale", desc: "Maximum bonus rate" },
-  ];
-
-  const selectedBgmiPack = bgmiPacks.find((p) => p.id === selectedBgmiPackId) || bgmiPacks[0];
-  const selectedTwitterPack = twitterPacks.find((p) => p.id === selectedTwitterPackId) || twitterPacks[0];
-  const selectedGoldPack = goldPacks.find((p) => p.id === selectedGoldPackId) || goldPacks[0];
-  const selectedUcPack = ucPacks.find((p) => p.id === selectedUcPackId) || ucPacks[1];
+  // Rates per ID (Default 6rs / ID)
+  const bgmiRatePerId = config?.bgmiIdRate ?? 6;
+  const twitterRatePerId = config?.twitterIdRate ?? 6;
 
   // Compute total price based on service
   let calculatedTotalPrice = 0;
@@ -199,13 +139,11 @@ function OrderFlow() {
     const rate = parseFloat(ratePerK) || 0;
     calculatedTotalPrice = Math.max(0, Math.round(pop * rate * 100) / 100);
   } else if (serviceType === "bgmi_id") {
-    calculatedTotalPrice = selectedBgmiPack.price;
+    const qty = parseInt(bgmiQuantity, 10) || 0;
+    calculatedTotalPrice = Math.max(0, qty * bgmiRatePerId);
   } else if (serviceType === "twitter_id") {
-    calculatedTotalPrice = selectedTwitterPack.price;
-  } else if (serviceType === "gold_id") {
-    calculatedTotalPrice = selectedGoldPack.price;
-  } else if (serviceType === "bgmi_uc") {
-    calculatedTotalPrice = selectedUcPack.price;
+    const qty = parseInt(twitterQuantity, 10) || 0;
+    calculatedTotalPrice = Math.max(0, qty * twitterRatePerId);
   }
 
   // Generate UPI QR Code whenever createdOrder changes
@@ -322,59 +260,40 @@ function OrderFlow() {
         ratePerK: parseFloat(ratePerK) || 50,
       };
     } else if (serviceType === "bgmi_id") {
+      const qty = parseInt(bgmiQuantity, 10) || 0;
+      if (qty <= 0) {
+        setErrorMessage("Please enter a valid quantity of Level 1 IDs (minimum 1).");
+        return;
+      }
       if (!deliveryContact.trim()) {
         setErrorMessage("Please enter WhatsApp/Telegram/Email where we will deliver the account login.");
         return;
       }
       orderPayload = {
         ...orderPayload,
-        serviceTitle: `BGMI Level 1 ID - ${selectedBgmiPack.title}`,
-        serviceDetails: `Pack: ${selectedBgmiPack.title} (${selectedBgmiPack.desc})`,
+        serviceTitle: `BGMI Level 1 IDs (${qty}x Accounts)`,
+        serviceDetails: `${qty}x Fresh Level 1 Scrim Accounts @ ₹${bgmiRatePerId}/ID`,
         deliveryContact: deliveryContact.trim(),
         uid: "Account-Delivery",
-        ign: selectedBgmiPack.title,
+        ign: `${qty}x BGMI IDs`,
       };
     } else if (serviceType === "twitter_id") {
+      const qty = parseInt(twitterQuantity, 10) || 0;
+      if (qty <= 0) {
+        setErrorMessage("Please enter a valid quantity of Twitter accounts (minimum 1).");
+        return;
+      }
       if (!deliveryContact.trim()) {
         setErrorMessage("Please enter WhatsApp/Telegram/Email to receive Twitter login credentials.");
         return;
       }
       orderPayload = {
         ...orderPayload,
-        serviceTitle: `Twitter Fresh Stock - ${selectedTwitterPack.title}`,
-        serviceDetails: `Pack: ${selectedTwitterPack.title}`,
+        serviceTitle: `Twitter Fresh Accounts (${qty}x Accounts)`,
+        serviceDetails: `${qty}x Clean Twitter Accounts @ ₹${twitterRatePerId}/ID`,
         deliveryContact: deliveryContact.trim(),
         uid: "Twitter-Delivery",
-        ign: selectedTwitterPack.title,
-      };
-    } else if (serviceType === "gold_id") {
-      if (!deliveryContact.trim()) {
-        setErrorMessage("Please enter your contact details (WhatsApp/Telegram).");
-        return;
-      }
-      orderPayload = {
-        ...orderPayload,
-        serviceTitle: `Gold ID Making - ${selectedGoldPack.title}`,
-        serviceDetails: `Desired Name: ${customStylizedName.trim() || "Admin Choice"} &bull; ${selectedGoldPack.title}`,
-        deliveryContact: deliveryContact.trim(),
-        uid: "Custom-Creation",
-        ign: customStylizedName.trim() || "Gold Profile",
-      };
-    } else if (serviceType === "bgmi_uc") {
-      if (!uid.trim()) {
-        setErrorMessage("Please enter your in-game Character UID for UC top-up.");
-        return;
-      }
-      if (!ign.trim()) {
-        setErrorMessage("Please enter your In-Game Character Name.");
-        return;
-      }
-      orderPayload = {
-        ...orderPayload,
-        serviceTitle: `BGMI UC Top-Up - ${selectedUcPack.title}`,
-        serviceDetails: `Pack: ${selectedUcPack.title}`,
-        uid: uid.trim(),
-        ign: ign.trim(),
+        ign: `${qty}x Twitter IDs`,
       };
     }
 
@@ -693,19 +612,19 @@ function OrderFlow() {
       {/* ================= STEP 1: SERVICE SELECTOR & DYNAMIC FORM ================= */}
       {step === 1 && (
         <div className="space-y-6">
-          {/* Service Selector Tabs */}
+          {/* Service Selector Tabs (Only 3 Services) */}
           <div className="cyber-card p-3 rounded-2xl border border-white/10 bg-[#0F1420]/80">
             <span className="text-[10px] font-mono uppercase tracking-widest text-slate-400 block px-2 mb-2 font-bold">
               Select Gaming Service:
             </span>
-            <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 font-mono text-xs">
+            <div className="grid grid-cols-3 gap-2 font-mono text-xs">
               {/* Popularity */}
               <button
                 type="button"
                 onClick={() => setServiceType("popularity")}
                 className={`p-3 rounded-xl border flex flex-col items-center justify-center gap-1.5 transition-all text-center ${
                   serviceType === "popularity"
-                    ? "bg-[#00FF88]/15 border-[#00FF88] text-[#00FF88] glow-green-sm"
+                    ? "bg-[#00FF88]/15 border-[#00FF88] text-[#00FF88] glow-green-sm font-bold"
                     : "bg-black/30 border-white/5 text-slate-400 hover:text-white hover:border-white/20"
                 }`}
               >
@@ -719,12 +638,12 @@ function OrderFlow() {
                 onClick={() => setServiceType("bgmi_id")}
                 className={`p-3 rounded-xl border flex flex-col items-center justify-center gap-1.5 transition-all text-center ${
                   serviceType === "bgmi_id"
-                    ? "bg-[#00FF88]/15 border-[#00FF88] text-[#00FF88] glow-green-sm"
+                    ? "bg-cyan-500/15 border-cyan-400 text-cyan-400 glow-green-sm font-bold"
                     : "bg-black/30 border-white/5 text-slate-400 hover:text-white hover:border-white/20"
                 }`}
               >
                 <Gamepad2 className="w-4 h-4" />
-                <span className="font-bold text-[11px] leading-tight">Level 1 IDs</span>
+                <span className="font-bold text-[11px] leading-tight">Level 1 IDs (₹{bgmiRatePerId}/ID)</span>
               </button>
 
               {/* Twitter IDs */}
@@ -733,40 +652,12 @@ function OrderFlow() {
                 onClick={() => setServiceType("twitter_id")}
                 className={`p-3 rounded-xl border flex flex-col items-center justify-center gap-1.5 transition-all text-center ${
                   serviceType === "twitter_id"
-                    ? "bg-[#00FF88]/15 border-[#00FF88] text-[#00FF88] glow-green-sm"
+                    ? "bg-sky-500/15 border-sky-400 text-sky-400 glow-green-sm font-bold"
                     : "bg-black/30 border-white/5 text-slate-400 hover:text-white hover:border-white/20"
                 }`}
               >
                 <Send className="w-4 h-4" />
-                <span className="font-bold text-[11px] leading-tight">Twitter IDs</span>
-              </button>
-
-              {/* Gold ID */}
-              <button
-                type="button"
-                onClick={() => setServiceType("gold_id")}
-                className={`p-3 rounded-xl border flex flex-col items-center justify-center gap-1.5 transition-all text-center ${
-                  serviceType === "gold_id"
-                    ? "bg-[#00FF88]/15 border-[#00FF88] text-[#00FF88] glow-green-sm"
-                    : "bg-black/30 border-white/5 text-slate-400 hover:text-white hover:border-white/20"
-                }`}
-              >
-                <Crown className="w-4 h-4" />
-                <span className="font-bold text-[11px] leading-tight">Gold ID</span>
-              </button>
-
-              {/* BGMI UC */}
-              <button
-                type="button"
-                onClick={() => setServiceType("bgmi_uc")}
-                className={`col-span-2 sm:col-span-1 p-3 rounded-xl border flex flex-col items-center justify-center gap-1.5 transition-all text-center ${
-                  serviceType === "bgmi_uc"
-                    ? "bg-[#00FF88]/15 border-[#00FF88] text-[#00FF88] glow-green-sm"
-                    : "bg-black/30 border-white/5 text-slate-400 hover:text-white hover:border-white/20"
-                }`}
-              >
-                <Diamond className="w-4 h-4" />
-                <span className="font-bold text-[11px] leading-tight">BGMI UC</span>
+                <span className="font-bold text-[11px] leading-tight">Twitter IDs (₹{twitterRatePerId}/ID)</span>
               </button>
             </div>
           </div>
@@ -778,20 +669,16 @@ function OrderFlow() {
               <div>
                 <h2 className="text-xl sm:text-2xl font-mono font-black text-white tracking-wider uppercase">
                   {serviceType === "popularity" && "BGMI POPULARITY DISPATCH"}
-                  {serviceType === "bgmi_id" && "BGMI LEVEL 1 FRESH ACCOUNTS"}
-                  {serviceType === "twitter_id" && "TWITTER (X) FRESH STOCK IDS"}
-                  {serviceType === "gold_id" && "BGMI GOLD ID & PROFILE CREATION"}
-                  {serviceType === "bgmi_uc" && "BGMI UC DIRECT UID TOP-UP"}
+                  {serviceType === "bgmi_id" && "BGMI LEVEL 1 SCRIM IDS (CUSTOM QUANTITY)"}
+                  {serviceType === "twitter_id" && "TWITTER (X) FRESH IDS (CUSTOM QUANTITY)"}
                 </h2>
                 <p className="text-slate-400 text-xs font-mono">
                   {serviceType === "popularity" && "Enter in-game Character UID for fast gift transfer."}
-                  {serviceType === "bgmi_id" && "Fresh unranked scrim accounts with clean MMR."}
-                  {serviceType === "twitter_id" && "Email-verified accounts ready to link to BGMI with zero phone lock."}
-                  {serviceType === "gold_id" && "Specially crafted Gold tier ID with custom stylized character name."}
-                  {serviceType === "bgmi_uc" && "Select UC pack to be credited directly to your Character UID."}
+                  {serviceType === "bgmi_id" && `Order as many Level 1 accounts as you need @ ₹${bgmiRatePerId}/ID with untouched stats.`}
+                  {serviceType === "twitter_id" && `Order as many Twitter accounts as you need @ ₹${twitterRatePerId}/ID ready to link to BGMI.`}
                 </p>
               </div>
-              <span className="text-xs font-mono text-[#00FF88] self-start sm:self-auto px-2.5 py-1 rounded bg-[#00FF88]/10 border border-[#00FF88]/20">
+              <span className="text-xs font-mono text-[#00FF88] self-start sm:self-auto px-2.5 py-1 rounded bg-[#00FF88]/10 border border-[#00FF88]/20 font-bold">
                 Step 1 of 2
               </span>
             </div>
@@ -876,37 +763,81 @@ function OrderFlow() {
                 </div>
               )}
 
-              {/* ---------------- 2. BGMI LEVEL 1 IDS INPUTS ---------------- */}
+              {/* ---------------- 2. BGMI LEVEL 1 IDS (CUSTOM QUANTITY @ 6rs/id) ---------------- */}
               {serviceType === "bgmi_id" && (
-                <div className="space-y-4 font-mono text-xs">
-                  <label className="block text-slate-300 uppercase tracking-wider">
-                    Select Account Quantity / Pack:
-                  </label>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    {bgmiPacks.map((pack) => (
-                      <div
-                        key={pack.id}
-                        onClick={() => setSelectedBgmiPackId(pack.id)}
-                        className={`p-4 rounded-xl border cursor-pointer transition-all ${
-                          selectedBgmiPack.id === pack.id
-                            ? "bg-[#00FF88]/15 border-[#00FF88] text-white glow-green-sm"
-                            : "bg-black/30 border-white/10 text-slate-400 hover:text-white hover:border-white/20"
-                        }`}
-                      >
-                        <div className="flex items-center justify-between mb-1">
-                          <span className="font-bold text-white text-sm">{pack.title}</span>
-                          <span className="px-2 py-0.5 rounded text-[10px] bg-[#00FF88]/20 text-[#00FF88] font-bold">
-                            {pack.badge}
-                          </span>
-                        </div>
-                        <p className="text-[11px] text-slate-400">{pack.desc}</p>
-                        <div className="mt-2 text-base font-black text-[#00FF88]">
-                          ₹{pack.price}
-                        </div>
-                      </div>
-                    ))}
+                <div className="space-y-5 font-mono text-xs">
+                  {/* Rate Announcement Banner */}
+                  <div className="p-4 rounded-xl bg-cyan-500/10 border border-cyan-500/30 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div>
+                      <span className="text-cyan-400 font-black text-sm uppercase flex items-center gap-1.5 tracking-wider">
+                        <Zap className="w-4 h-4" />
+                        RATE: ₹{bgmiRatePerId} / ID &bull; INSTANT DISPATCH
+                      </span>
+                      <p className="text-[11px] text-slate-400 mt-1">
+                        Jitni chahiye utni ID order kar sakte hain. Clean Level 1 accounts with untouched stats.
+                      </p>
+                    </div>
+                    <div className="px-3.5 py-1.5 rounded-lg bg-cyan-500/20 text-cyan-300 font-mono font-black text-base whitespace-nowrap self-start sm:self-auto border border-cyan-500/40">
+                      ₹{bgmiRatePerId} / ID
+                    </div>
                   </div>
 
+                  {/* Quantity Input with Stepper */}
+                  <div>
+                    <label className="block text-slate-300 uppercase tracking-wider mb-2">
+                      Enter Desired Quantity of IDs <span className="text-[#00FF88]">*</span>
+                    </label>
+                    <div className="flex items-center gap-2 max-w-md">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setBgmiQuantity(String(Math.max(1, (parseInt(bgmiQuantity, 10) || 1) - 1)))
+                        }
+                        className="w-11 h-11 rounded-lg bg-black/60 border border-white/15 hover:border-cyan-400 text-white flex items-center justify-center font-bold text-lg active:scale-95 transition-all"
+                      >
+                        <Minus className="w-4 h-4" />
+                      </button>
+                      <input
+                        type="number"
+                        min="1"
+                        value={bgmiQuantity}
+                        onChange={(e) => setBgmiQuantity(e.target.value.replace(/\D/g, ""))}
+                        placeholder="5"
+                        required
+                        className="flex-1 h-11 px-4 bg-black/60 border border-cyan-500/30 focus:border-cyan-400 rounded-lg text-white text-lg font-bold font-mono focus:outline-none text-center"
+                      />
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setBgmiQuantity(String((parseInt(bgmiQuantity, 10) || 0) + 1))
+                        }
+                        className="w-11 h-11 rounded-lg bg-black/60 border border-white/15 hover:border-cyan-400 text-white flex items-center justify-center font-bold text-lg active:scale-95 transition-all"
+                      >
+                        <Plus className="w-4 h-4" />
+                      </button>
+                    </div>
+
+                    {/* Quick Selection Chips */}
+                    <div className="flex flex-wrap items-center gap-1.5 mt-2.5">
+                      <span className="text-[11px] text-slate-500 mr-1">Quick Select:</span>
+                      {["1", "3", "5", "10", "20", "50", "100"].map((q) => (
+                        <button
+                          key={q}
+                          type="button"
+                          onClick={() => setBgmiQuantity(q)}
+                          className={`px-3 py-1 rounded text-xs font-mono border transition-all ${
+                            bgmiQuantity === q
+                              ? "bg-cyan-500 text-black border-cyan-400 font-bold shadow-sm"
+                              : "bg-black/40 border-white/10 text-slate-400 hover:text-white hover:border-white/20"
+                          }`}
+                        >
+                          {q} {q === "1" ? "ID" : "IDs"}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Delivery Contact */}
                   <div className="pt-2">
                     <label className="block text-slate-300 uppercase tracking-wider mb-1.5">
                       Delivery WhatsApp / Telegram / Email <span className="text-[#00FF88]">*</span>
@@ -917,46 +848,90 @@ function OrderFlow() {
                       onChange={(e) => setDeliveryContact(e.target.value)}
                       placeholder="e.g. WhatsApp number or Telegram handle"
                       required
-                      className="w-full px-3.5 py-2.5 bg-black/40 border border-white/10 focus:border-[#00FF88] rounded text-white text-xs font-mono placeholder:text-slate-600 focus:outline-none"
+                      className="w-full px-3.5 py-2.5 bg-black/40 border border-white/10 focus:border-cyan-400 rounded text-white text-xs font-mono placeholder:text-slate-600 focus:outline-none"
                     />
                     <span className="text-[10px] text-slate-500 mt-1 block">
-                      Account login credentials will be dispatched to this contact.
+                      Account login credentials for all {bgmiQuantity || 0} IDs will be dispatched to this contact.
                     </span>
                   </div>
                 </div>
               )}
 
-              {/* ---------------- 3. TWITTER (X) FRESH IDS INPUTS ---------------- */}
+              {/* ---------------- 3. TWITTER (X) FRESH IDS (CUSTOM QUANTITY @ 6rs/id) ---------------- */}
               {serviceType === "twitter_id" && (
-                <div className="space-y-4 font-mono text-xs">
-                  <label className="block text-slate-300 uppercase tracking-wider">
-                    Select Twitter Stock Pack:
-                  </label>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    {twitterPacks.map((pack) => (
-                      <div
-                        key={pack.id}
-                        onClick={() => setSelectedTwitterPackId(pack.id)}
-                        className={`p-4 rounded-xl border cursor-pointer transition-all ${
-                          selectedTwitterPack.id === pack.id
-                            ? "bg-[#00FF88]/15 border-[#00FF88] text-white glow-green-sm"
-                            : "bg-black/30 border-white/10 text-slate-400 hover:text-white hover:border-white/20"
-                        }`}
-                      >
-                        <div className="flex items-center justify-between mb-1">
-                          <span className="font-bold text-white text-sm">{pack.title}</span>
-                          <span className="px-2 py-0.5 rounded text-[10px] bg-[#00FF88]/20 text-[#00FF88] font-bold">
-                            {pack.badge}
-                          </span>
-                        </div>
-                        <p className="text-[11px] text-slate-400">{pack.desc}</p>
-                        <div className="mt-2 text-base font-black text-[#00FF88]">
-                          ₹{pack.price}
-                        </div>
-                      </div>
-                    ))}
+                <div className="space-y-5 font-mono text-xs">
+                  {/* Rate Announcement Banner */}
+                  <div className="p-4 rounded-xl bg-sky-500/10 border border-sky-500/30 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div>
+                      <span className="text-sky-400 font-black text-sm uppercase flex items-center gap-1.5 tracking-wider">
+                        <Zap className="w-4 h-4" />
+                        RATE: ₹{twitterRatePerId} / ID &bull; EMAIL VERIFIED
+                      </span>
+                      <p className="text-[11px] text-slate-400 mt-1">
+                        Jitni chahiye utni Twitter ID order kar sakte hain. Direct link to BGMI with zero phone lock.
+                      </p>
+                    </div>
+                    <div className="px-3.5 py-1.5 rounded-lg bg-sky-500/20 text-sky-300 font-mono font-black text-base whitespace-nowrap self-start sm:self-auto border border-sky-500/40">
+                      ₹{twitterRatePerId} / ID
+                    </div>
                   </div>
 
+                  {/* Quantity Input with Stepper */}
+                  <div>
+                    <label className="block text-slate-300 uppercase tracking-wider mb-2">
+                      Enter Desired Quantity of Twitter Accounts <span className="text-[#00FF88]">*</span>
+                    </label>
+                    <div className="flex items-center gap-2 max-w-md">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setTwitterQuantity(String(Math.max(1, (parseInt(twitterQuantity, 10) || 1) - 1)))
+                        }
+                        className="w-11 h-11 rounded-lg bg-black/60 border border-white/15 hover:border-sky-400 text-white flex items-center justify-center font-bold text-lg active:scale-95 transition-all"
+                      >
+                        <Minus className="w-4 h-4" />
+                      </button>
+                      <input
+                        type="number"
+                        min="1"
+                        value={twitterQuantity}
+                        onChange={(e) => setTwitterQuantity(e.target.value.replace(/\D/g, ""))}
+                        placeholder="5"
+                        required
+                        className="flex-1 h-11 px-4 bg-black/60 border border-sky-500/30 focus:border-sky-400 rounded-lg text-white text-lg font-bold font-mono focus:outline-none text-center"
+                      />
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setTwitterQuantity(String((parseInt(twitterQuantity, 10) || 0) + 1))
+                        }
+                        className="w-11 h-11 rounded-lg bg-black/60 border border-white/15 hover:border-sky-400 text-white flex items-center justify-center font-bold text-lg active:scale-95 transition-all"
+                      >
+                        <Plus className="w-4 h-4" />
+                      </button>
+                    </div>
+
+                    {/* Quick Selection Chips */}
+                    <div className="flex flex-wrap items-center gap-1.5 mt-2.5">
+                      <span className="text-[11px] text-slate-500 mr-1">Quick Select:</span>
+                      {["1", "3", "5", "10", "20", "50", "100"].map((q) => (
+                        <button
+                          key={q}
+                          type="button"
+                          onClick={() => setTwitterQuantity(q)}
+                          className={`px-3 py-1 rounded text-xs font-mono border transition-all ${
+                            twitterQuantity === q
+                              ? "bg-sky-500 text-black border-sky-400 font-bold shadow-sm"
+                              : "bg-black/40 border-white/10 text-slate-400 hover:text-white hover:border-white/20"
+                          }`}
+                        >
+                          {q} {q === "1" ? "ID" : "IDs"}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Delivery Contact */}
                   <div className="pt-2">
                     <label className="block text-slate-300 uppercase tracking-wider mb-1.5">
                       Delivery WhatsApp / Telegram / Email <span className="text-[#00FF88]">*</span>
@@ -967,133 +942,11 @@ function OrderFlow() {
                       onChange={(e) => setDeliveryContact(e.target.value)}
                       placeholder="e.g. 9876543210 or @telegram_handle"
                       required
-                      className="w-full px-3.5 py-2.5 bg-black/40 border border-white/10 focus:border-[#00FF88] rounded text-white text-xs font-mono placeholder:text-slate-600 focus:outline-none"
+                      className="w-full px-3.5 py-2.5 bg-black/40 border border-white/10 focus:border-sky-400 rounded text-white text-xs font-mono placeholder:text-slate-600 focus:outline-none"
                     />
                     <span className="text-[10px] text-slate-500 mt-1 block">
-                      Twitter login + Email credentials will be delivered to this handle.
+                      Twitter credentials for all {twitterQuantity || 0} accounts will be delivered to this handle.
                     </span>
-                  </div>
-                </div>
-              )}
-
-              {/* ---------------- 4. GOLD ID CREATION INPUTS ---------------- */}
-              {serviceType === "gold_id" && (
-                <div className="space-y-4 font-mono text-xs">
-                  <label className="block text-slate-300 uppercase tracking-wider">
-                    Select Gold ID Creation Package:
-                  </label>
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                    {goldPacks.map((pack) => (
-                      <div
-                        key={pack.id}
-                        onClick={() => setSelectedGoldPackId(pack.id)}
-                        className={`p-4 rounded-xl border cursor-pointer transition-all ${
-                          selectedGoldPack.id === pack.id
-                            ? "bg-[#00FF88]/15 border-[#00FF88] text-white glow-green-sm"
-                            : "bg-black/30 border-white/10 text-slate-400 hover:text-white hover:border-white/20"
-                        }`}
-                      >
-                        <span className="px-2 py-0.5 rounded text-[10px] bg-[#00FF88]/20 text-[#00FF88] font-bold block w-max mb-1">
-                          {pack.badge}
-                        </span>
-                        <span className="font-bold text-white text-sm block mb-1">{pack.title}</span>
-                        <p className="text-[11px] text-slate-400">{pack.desc}</p>
-                        <div className="mt-2 text-base font-black text-[#00FF88]">
-                          ₹{pack.price}
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
-                    <div>
-                      <label className="block text-slate-300 uppercase tracking-wider mb-1.5">
-                        Desired Character Name / Style
-                      </label>
-                      <input
-                        type="text"
-                        value={customStylizedName}
-                        onChange={(e) => setCustomStylizedName(e.target.value)}
-                        placeholder="e.g. 〆ＶＩＰＥＲ〆"
-                        className="w-full px-3.5 py-2.5 bg-black/40 border border-white/10 focus:border-[#00FF88] rounded text-white text-xs font-mono placeholder:text-slate-600 focus:outline-none"
-                      />
-                    </div>
-
-                    <div>
-                      <label className="block text-slate-300 uppercase tracking-wider mb-1.5">
-                        Delivery WhatsApp / Telegram <span className="text-[#00FF88]">*</span>
-                      </label>
-                      <input
-                        type="text"
-                        value={deliveryContact}
-                        onChange={(e) => setDeliveryContact(e.target.value)}
-                        placeholder="e.g. 9876543210"
-                        required
-                        className="w-full px-3.5 py-2.5 bg-black/40 border border-white/10 focus:border-[#00FF88] rounded text-white text-xs font-mono placeholder:text-slate-600 focus:outline-none"
-                      />
-                    </div>
-                  </div>
-                </div>
-              )}
-
-              {/* ---------------- 5. BGMI UC PACKS INPUTS ---------------- */}
-              {serviceType === "bgmi_uc" && (
-                <div className="space-y-4 font-mono text-xs">
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div>
-                      <label className="block text-xs font-mono text-slate-300 uppercase tracking-wider mb-1.5">
-                        Character UID <span className="text-[#00FF88]">*</span>
-                      </label>
-                      <input
-                        type="text"
-                        value={uid}
-                        onChange={(e) => setUid(e.target.value.replace(/\D/g, ""))}
-                        placeholder="e.g. 512398241"
-                        required
-                        className="w-full px-3.5 py-2.5 bg-black/40 border border-white/10 focus:border-[#00FF88] rounded text-white text-xs font-mono placeholder:text-slate-600 focus:outline-none"
-                      />
-                    </div>
-
-                    <div>
-                      <label className="block text-xs font-mono text-slate-300 uppercase tracking-wider mb-1.5">
-                        In-Game Name <span className="text-[#00FF88]">*</span>
-                      </label>
-                      <input
-                        type="text"
-                        value={ign}
-                        onChange={(e) => setIgn(e.target.value)}
-                        placeholder="PlayerName"
-                        required
-                        className="w-full px-3.5 py-2.5 bg-black/40 border border-white/10 focus:border-[#00FF88] rounded text-white text-xs font-mono placeholder:text-slate-600 focus:outline-none"
-                      />
-                    </div>
-                  </div>
-
-                  <div className="pt-2">
-                    <label className="block text-slate-300 uppercase tracking-wider mb-2">
-                      Select UC Pack:
-                    </label>
-                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-                      {ucPacks.map((pack) => (
-                        <div
-                          key={pack.id}
-                          onClick={() => setSelectedUcPackId(pack.id)}
-                          className={`p-3.5 rounded-xl border cursor-pointer transition-all ${
-                            selectedUcPack.id === pack.id
-                              ? "bg-[#00FF88]/15 border-[#00FF88] text-white glow-green-sm"
-                              : "bg-black/30 border-white/10 text-slate-400 hover:text-white hover:border-white/20"
-                          }`}
-                        >
-                          <span className="px-2 py-0.5 rounded text-[9px] bg-[#00FF88]/20 text-[#00FF88] font-bold block w-max mb-1">
-                            {pack.badge}
-                          </span>
-                          <span className="font-bold text-white text-sm block">{pack.title}</span>
-                          <div className="mt-2 text-base font-black text-[#00FF88]">
-                            ₹{pack.price}
-                          </div>
-                        </div>
-                      ))}
-                    </div>
                   </div>
                 </div>
               )}
@@ -1101,15 +954,13 @@ function OrderFlow() {
               {/* Total Banner */}
               <div className="p-4 rounded-xl bg-gradient-to-r from-[#00FF88]/10 via-[#00FF88]/05 to-transparent border border-[#00FF88]/30 flex items-center justify-between">
                 <div>
-                  <span className="text-[11px] font-mono uppercase tracking-wider text-slate-400 block">
+                  <span className="text-[11px] font-mono uppercase tracking-wider text-slate-400 block font-bold">
                     Calculated Total
                   </span>
                   <span className="text-xs font-mono text-slate-300">
                     {serviceType === "popularity" && `${popAmount} K @ ₹${ratePerK}/K`}
-                    {serviceType === "bgmi_id" && selectedBgmiPack.title}
-                    {serviceType === "twitter_id" && selectedTwitterPack.title}
-                    {serviceType === "gold_id" && selectedGoldPack.title}
-                    {serviceType === "bgmi_uc" && selectedUcPack.title}
+                    {serviceType === "bgmi_id" && `${bgmiQuantity || 0} Level 1 IDs @ ₹${bgmiRatePerId}/ID`}
+                    {serviceType === "twitter_id" && `${twitterQuantity || 0} Twitter IDs @ ₹${twitterRatePerId}/ID`}
                   </span>
                 </div>
                 <div className="text-right">

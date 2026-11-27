@@ -45,16 +45,18 @@ export interface StockConfig {
   defaultRatePerK: number;
   isOrdersOpen: boolean;
 
-  // BGMI Level 1 IDs
+  // BGMI Level 1 IDs (Custom Quantity @ 6rs/id)
   bgmiLevel1Stock: number;
+  bgmiIdRate: number; // Rate per ID (e.g. 6)
   bgmi1xPrice?: number;
   bgmi3xPrice?: number;
   bgmi5xPrice?: number;
   bgmi10xPrice?: number;
   isBgmiIdOpen?: boolean;
 
-  // Twitter (X) IDs
+  // Twitter (X) IDs (Custom Quantity @ 6rs/id)
   twitterFreshStock: number;
+  twitterIdRate: number; // Rate per ID (e.g. 6)
   twitter1xPrice?: number;
   twitter3xPrice?: number;
   twitter5xPrice?: number;
