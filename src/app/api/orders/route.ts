@@ -34,14 +34,15 @@ export async function POST(req: Request) {
       paymentScreenshot,
     } = body;
 
-    // Require customer to have an account and be logged in
+    // Identify customer if logged in, or support smooth guest ordering
     const customer = await getCurrentCustomer();
-    if (!customer) {
-      return NextResponse.json(
-        { error: "Account required. Please sign in or create an account to place an order." },
-        { status: 401 }
-      );
-    }
+    const userId = customer ? customer.id : `GUEST-${Date.now().toString().slice(-6)}`;
+    const customerEmail = customer
+      ? customer.email
+      : (deliveryContact && deliveryContact.includes("@") ? deliveryContact.trim().toLowerCase() : undefined);
+    const customerName = customer
+      ? (customer.name || customer.email.split("@")[0])
+      : (ign && ign !== "N/A" ? ign : "Guest Customer");
 
     // Check if orders are currently open
     const stockConfig = await getStockConfig();
@@ -76,9 +77,9 @@ export async function POST(req: Request) {
     }
 
     const newOrder = await createOrder({
-      userId: customer.id,
-      customerEmail: customer.email,
-      customerName: customer.name || customer.email.split("@")[0],
+      userId,
+      customerEmail,
+      customerName,
       serviceType,
       serviceTitle,
       serviceDetails: serviceDetails || undefined,

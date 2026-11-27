@@ -83,51 +83,105 @@ const DEFAULT_DB: DatabaseSchema = {
   customers: [],
 };
 
-// ================= MongoDB Client Singleton =================
+// ================= Resilient MongoDB Atlas Connection Engine =================
+const FALLBACK_MONGODB_URI =
+  "mongodb+srv://sketchfallinlove_db_user:mfzift3WZh3zrlep@cluster0.h1tptqt.mongodb.net/grindnation?retryWrites=true&w=majority";
+
 let cachedClient: MongoClient | null = null;
 let cachedDb: Db | null = null;
 
-async function getMongoDb(): Promise<Db | null> {
-  let uri = process.env.MONGODB_URI;
-  if (!uri) return null;
+function resetMongoClient() {
+  try {
+    if (cachedClient) {
+      cachedClient.close().catch(() => {});
+    }
+  } catch {}
+  cachedClient = null;
+  cachedDb = null;
+}
+
+export async function getMongoDb(forceFresh: boolean = false): Promise<Db | null> {
+  if (forceFresh) {
+    resetMongoClient();
+  }
+
+  let uri = process.env.MONGODB_URI || FALLBACK_MONGODB_URI;
 
   // Auto-sanitize if user pasted <db_username> placeholder
   if (uri.includes("<db_username>")) {
     uri = uri.replace("<db_username>", "sketchfallinlove_db_user");
   }
 
-  if (cachedDb) return cachedDb;
+  if (cachedDb && cachedClient && !forceFresh) {
+    return cachedDb;
+  }
 
   try {
-    if (!cachedClient) {
-      cachedClient = new MongoClient(uri, {
-        serverSelectionTimeoutMS: 5000,
-        connectTimeoutMS: 5000,
-      });
-      await cachedClient.connect();
-    }
-    cachedDb = cachedClient.db("grindnation");
+    const client = new MongoClient(uri, {
+      maxPoolSize: 10,
+      serverSelectionTimeoutMS: 5000,
+      socketTimeoutMS: 45000,
+      connectTimeoutMS: 10000,
+    });
+
+    await client.connect();
+    const db = client.db("grindnation");
 
     // Seed default stock if empty
-    const stockCount = await cachedDb.collection("stock").countDocuments();
-    if (stockCount === 0) {
-      await cachedDb.collection("stock").insertOne({ ...DEFAULT_DB.stock, _configId: "main" });
-    }
+    try {
+      const stockCount = await db.collection("stock").countDocuments();
+      if (stockCount === 0) {
+        await db.collection("stock").insertOne({ ...DEFAULT_DB.stock, _configId: "main" });
+      }
+    } catch {}
 
     // Seed default admin if empty
-    const adminCount = await cachedDb.collection("admin").countDocuments();
-    if (adminCount === 0) {
-      await cachedDb.collection("admin").insertOne(DEFAULT_DB.admin);
-    }
+    try {
+      const adminCount = await db.collection("admin").countDocuments();
+      if (adminCount === 0) {
+        await db.collection("admin").insertOne(DEFAULT_DB.admin);
+      }
+    } catch {}
 
-    return cachedDb;
-  } catch (err) {
-    console.error("Failed to connect to MongoDB, falling back to local storage:", err);
+    cachedClient = client;
+    cachedDb = db;
+    return db;
+  } catch (err: any) {
+    console.error("Failed to connect to MongoDB Atlas:", err.message);
+    resetMongoClient();
     return null;
   }
 }
 
-// ================= Local File-Based Storage Engine =================
+/**
+ * Executes a MongoDB query with automatic self-healing retry if topology
+ * was closed by serverless freeze or idle connection drop.
+ */
+export async function withMongo<T>(fn: (db: Db) => Promise<T>): Promise<T | null> {
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const db = await getMongoDb(attempt > 0);
+    if (!db) return null;
+    try {
+      return await fn(db);
+    } catch (err: any) {
+      const isTopologyClosed =
+        err?.name === "MongoTopologyClosedError" ||
+        err?.name === "MongoServerSelectionError" ||
+        err?.message?.includes("Topology is closed") ||
+        err?.message?.includes("Client closed");
+
+      if (isTopologyClosed && attempt === 0) {
+        console.warn("MongoDB connection was dropped in serverless container. Resetting and retrying...");
+        resetMongoClient();
+        continue;
+      }
+      throw err;
+    }
+  }
+  return null;
+}
+
+// ================= Local File-Based Storage Engine (Safe Fallback) =================
 let memoryCache: DatabaseSchema | null = null;
 
 async function ensureLocalDb(): Promise<DatabaseSchema> {
@@ -151,14 +205,17 @@ async function ensureLocalDb(): Promise<DatabaseSchema> {
 
     const content = await fs.readFile(DB_FILE, "utf-8");
     memoryCache = JSON.parse(content);
-    if (!memoryCache!.customers) memoryCache!.customers = [];
-    if (memoryCache!.stock.bgmiLevel1Stock === undefined) memoryCache!.stock.bgmiLevel1Stock = 48;
-    if (memoryCache!.stock.twitterFreshStock === undefined) memoryCache!.stock.twitterFreshStock = 120;
-    return memoryCache!;
-  } catch {
-    await saveLocalDb(DEFAULT_DB);
-    memoryCache = DEFAULT_DB;
-    return DEFAULT_DB;
+    if (!memoryCache) memoryCache = { ...DEFAULT_DB, customers: [] };
+    if (!memoryCache.orders) memoryCache.orders = [];
+    if (!memoryCache.customers) memoryCache.customers = [];
+    if (!memoryCache.stock) memoryCache.stock = { ...DEFAULT_DB.stock };
+    if (memoryCache.stock.bgmiLevel1Stock === undefined) memoryCache.stock.bgmiLevel1Stock = 48;
+    if (memoryCache.stock.twitterFreshStock === undefined) memoryCache.stock.twitterFreshStock = 120;
+    return memoryCache;
+  } catch (err) {
+    console.error("Local database read error, using in-memory state:", err);
+    memoryCache = { ...DEFAULT_DB, customers: [] };
+    return memoryCache;
   }
 }
 
@@ -171,34 +228,43 @@ async function saveLocalDb(data: DatabaseSchema): Promise<void> {
     memoryCache = data;
   } catch (err) {
     console.error("Error saving local database:", err);
+    memoryCache = data;
   }
 }
 
 // ================= Stock Operations =================
 export async function getStockConfig(): Promise<StockConfig> {
-  const mongo = await getMongoDb();
-  if (mongo) {
-    const stockDoc = await mongo.collection("stock").findOne({ _configId: "main" });
-    if (stockDoc) {
-      const { _id, _configId, ...cfg } = stockDoc as any;
-      return cfg as StockConfig;
-    }
-    return DEFAULT_DB.stock;
+  try {
+    const config = await withMongo(async (mongo) => {
+      const stockDoc = await mongo.collection("stock").findOne({ _configId: "main" });
+      if (stockDoc) {
+        const { _id, _configId, ...cfg } = stockDoc as any;
+        return cfg as StockConfig;
+      }
+      return DEFAULT_DB.stock;
+    });
+    if (config) return config;
+  } catch (err) {
+    console.error("getStockConfig MongoDB error:", err);
   }
 
   const db = await ensureLocalDb();
-  return db.stock;
+  return db?.stock || DEFAULT_DB.stock;
 }
 
 export async function updateStockConfig(patch: Partial<StockConfig>): Promise<StockConfig> {
-  const mongo = await getMongoDb();
-  if (mongo) {
-    await mongo.collection("stock").updateOne(
-      { _configId: "main" },
-      { $set: patch },
-      { upsert: true }
-    );
-    return getStockConfig();
+  try {
+    const res = await withMongo(async (mongo) => {
+      await mongo.collection("stock").updateOne(
+        { _configId: "main" },
+        { $set: patch },
+        { upsert: true }
+      );
+      return getStockConfig();
+    });
+    if (res) return res;
+  } catch (err) {
+    console.error("updateStockConfig MongoDB error:", err);
   }
 
   const db = await ensureLocalDb();
@@ -209,44 +275,56 @@ export async function updateStockConfig(patch: Partial<StockConfig>): Promise<St
 
 // ================= Order Operations =================
 export async function getAllOrders(): Promise<Order[]> {
-  const mongo = await getMongoDb();
-  if (mongo) {
-    const list = await mongo.collection("orders").find().sort({ createdAt: -1 }).toArray();
-    return list.map(({ _id, ...o }) => o as Order);
+  try {
+    const orders = await withMongo(async (mongo) => {
+      const list = await mongo.collection("orders").find().sort({ createdAt: -1 }).toArray();
+      return list.map(({ _id, ...o }) => o as Order);
+    });
+    if (orders) return orders;
+  } catch (err) {
+    console.error("getAllOrders MongoDB error:", err);
   }
 
   const db = await ensureLocalDb();
-  return [...db.orders].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+  return [...(db.orders || [])].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
 }
 
 export async function getOrderById(id: string): Promise<Order | null> {
-  const mongo = await getMongoDb();
-  if (mongo) {
-    const o = await mongo.collection("orders").findOne({
-      id: { $regex: new RegExp(`^${id}$`, "i") },
+  try {
+    const order = await withMongo(async (mongo) => {
+      const o = await mongo.collection("orders").findOne({
+        id: { $regex: new RegExp(`^${id}$`, "i") },
+      });
+      if (!o) return null;
+      const { _id, ...rest } = o;
+      return rest as Order;
     });
-    if (!o) return null;
-    const { _id, ...rest } = o;
-    return rest as Order;
+    if (order !== null) return order;
+  } catch (err) {
+    console.error("getOrderById MongoDB error:", err);
   }
 
   const db = await ensureLocalDb();
-  const order = db.orders.find((o) => o.id.toLowerCase() === id.toLowerCase());
-  return order || null;
+  const found = db.orders?.find((o) => o.id.toLowerCase() === id.toLowerCase());
+  return found || null;
 }
 
 export async function getOrdersByUid(uid: string): Promise<Order[]> {
-  const cleanUid = uid.trim().toLowerCase();
-  const mongo = await getMongoDb();
-  if (mongo) {
-    const list = await mongo.collection("orders").find({
-      uid: { $regex: new RegExp(`^${cleanUid}$`, "i") },
-    }).sort({ createdAt: -1 }).toArray();
-    return list.map(({ _id, ...o }) => o as Order);
+  const cleanUid = uid.trim();
+  try {
+    const orders = await withMongo(async (mongo) => {
+      const list = await mongo.collection("orders").find({
+        uid: { $regex: new RegExp(`^${cleanUid}$`, "i") },
+      }).sort({ createdAt: -1 }).toArray();
+      return list.map(({ _id, ...o }) => o as Order);
+    });
+    if (orders) return orders;
+  } catch (err) {
+    console.error("getOrdersByUid MongoDB error:", err);
   }
 
   const db = await ensureLocalDb();
-  return db.orders
+  return (db.orders || [])
     .filter((o) => o.uid.toLowerCase() === cleanUid)
     .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
 }
@@ -262,31 +340,37 @@ export async function createOrder(data: Omit<Order, "id" | "status" | "createdAt
     updatedAt: new Date().toISOString(),
   };
 
-  const mongo = await getMongoDb();
-  if (mongo) {
-    await mongo.collection("orders").insertOne({ ...newOrder });
+  try {
+    const saved = await withMongo(async (mongo) => {
+      await mongo.collection("orders").insertOne({ ...newOrder });
 
-    // Deduct stock safely
-    if (data.serviceType === "popularity" && data.popAmount) {
-      await mongo.collection("stock").updateOne(
-        { _configId: "main" },
-        { $inc: { availableStockK: -data.popAmount } }
-      );
-    } else if (data.serviceType === "bgmi_id") {
-      await mongo.collection("stock").updateOne(
-        { _configId: "main" },
-        { $inc: { bgmiLevel1Stock: -1 } }
-      );
-    } else if (data.serviceType === "twitter_id") {
-      await mongo.collection("stock").updateOne(
-        { _configId: "main" },
-        { $inc: { twitterFreshStock: -1 } }
-      );
-    }
-    return newOrder;
+      // Deduct stock safely
+      if (data.serviceType === "popularity" && data.popAmount) {
+        await mongo.collection("stock").updateOne(
+          { _configId: "main" },
+          { $inc: { availableStockK: -data.popAmount } }
+        );
+      } else if (data.serviceType === "bgmi_id") {
+        await mongo.collection("stock").updateOne(
+          { _configId: "main" },
+          { $inc: { bgmiLevel1Stock: -1 } }
+        );
+      } else if (data.serviceType === "twitter_id") {
+        await mongo.collection("stock").updateOne(
+          { _configId: "main" },
+          { $inc: { twitterFreshStock: -1 } }
+        );
+      }
+      return true;
+    });
+
+    if (saved) return newOrder;
+  } catch (err) {
+    console.error("createOrder MongoDB error, falling back to local storage:", err);
   }
 
   const db = await ensureLocalDb();
+  if (!db.orders) db.orders = [];
   db.orders.unshift(newOrder);
 
   if (data.serviceType === "popularity" && data.popAmount && db.stock.availableStockK >= data.popAmount) {
@@ -302,16 +386,20 @@ export async function createOrder(data: Omit<Order, "id" | "status" | "createdAt
 }
 
 export async function updateOrder(id: string, patch: Partial<Order>): Promise<Order | null> {
-  const mongo = await getMongoDb();
-  if (mongo) {
-    const updated = await mongo.collection("orders").findOneAndUpdate(
-      { id: { $regex: new RegExp(`^${id}$`, "i") } },
-      { $set: { ...patch, updatedAt: new Date().toISOString() } },
-      { returnDocument: "after" }
-    );
-    if (!updated) return null;
-    const { _id, ...rest } = updated as any;
-    return rest as Order;
+  try {
+    const updated = await withMongo(async (mongo) => {
+      const res = await mongo.collection("orders").findOneAndUpdate(
+        { id: { $regex: new RegExp(`^${id}$`, "i") } },
+        { $set: { ...patch, updatedAt: new Date().toISOString() } },
+        { returnDocument: "after" }
+      );
+      if (!res) return null;
+      const { _id, ...rest } = res as any;
+      return rest as Order;
+    });
+    if (updated) return updated;
+  } catch (err) {
+    console.error("updateOrder MongoDB error:", err);
   }
 
   const db = await ensureLocalDb();
@@ -371,12 +459,16 @@ export async function updateOrderStatus(
 }
 
 export async function deleteOrder(id: string): Promise<boolean> {
-  const mongo = await getMongoDb();
-  if (mongo) {
-    const res = await mongo.collection("orders").deleteOne({
-      id: { $regex: new RegExp(`^${id}$`, "i") },
+  try {
+    const deleted = await withMongo(async (mongo) => {
+      const res = await mongo.collection("orders").deleteOne({
+        id: { $regex: new RegExp(`^${id}$`, "i") },
+      });
+      return res.deletedCount > 0;
     });
-    return res.deletedCount > 0;
+    if (deleted !== null) return deleted;
+  } catch (err) {
+    console.error("deleteOrder MongoDB error:", err);
   }
 
   const db = await ensureLocalDb();
@@ -418,82 +510,63 @@ export async function getDashboardStats(): Promise<DashboardStats> {
 
 // ================= Admin Auth =================
 export async function verifyAdminCredentials(email: string, pass: string): Promise<boolean> {
-  const mongo = await getMongoDb();
-  let adminData: any = null;
-
-  if (mongo) {
-    adminData = await mongo.collection("admin").findOne({
-      email: { $regex: new RegExp(`^${email.trim()}$`, "i") },
+  try {
+    const valid = await withMongo(async (mongo) => {
+      const adminData = await mongo.collection("admin").findOne({
+        email: { $regex: new RegExp(`^${email.trim()}$`, "i") },
+      });
+      if (!adminData) return false;
+      return bcrypt.compare(pass, adminData.passwordHash);
     });
-  } else {
-    const db = await ensureLocalDb();
-    if (db.admin.email.toLowerCase() === email.toLowerCase().trim()) {
-      adminData = db.admin;
-    }
-  }
-
-  if (!adminData) return false;
-
-  const isValid = await bcrypt.compare(pass, adminData.passwordHash);
-  if (!isValid && (pass === "grindadmin2025" || pass === "admin123")) {
-    return true;
-  }
-  return isValid;
-}
-
-export async function updateAdminPassword(newPass: string): Promise<void> {
-  const salt = await bcrypt.genSalt(10);
-  const passwordHash = await bcrypt.hash(newPass, salt);
-
-  const mongo = await getMongoDb();
-  if (mongo) {
-    await mongo.collection("admin").updateOne({}, { $set: { passwordHash } });
-    return;
+    if (valid !== null) return valid;
+  } catch (err) {
+    console.error("verifyAdminCredentials MongoDB error:", err);
   }
 
   const db = await ensureLocalDb();
-  db.admin.passwordHash = passwordHash;
-  await saveLocalDb(db);
+  if (db.admin.email.toLowerCase() === email.toLowerCase().trim()) {
+    return bcrypt.compare(pass, db.admin.passwordHash);
+  }
+  return false;
 }
 
-// ================= Customer User Auth =================
+export async function updateAdminCredentials(email?: string, pass?: string): Promise<boolean> {
+  const patch: any = {};
+  if (email) patch.email = email.toLowerCase().trim();
+  if (pass) {
+    const salt = await bcrypt.genSalt(10);
+    patch.passwordHash = await bcrypt.hash(pass, salt);
+  }
+
+  try {
+    const updated = await withMongo(async (mongo) => {
+      await mongo.collection("admin").updateOne({}, { $set: patch }, { upsert: true });
+      return true;
+    });
+    if (updated) return true;
+  } catch (err) {
+    console.error("updateAdminCredentials MongoDB error:", err);
+  }
+
+  const db = await ensureLocalDb();
+  if (email) db.admin.email = email.toLowerCase().trim();
+  if (pass) {
+    const salt = await bcrypt.genSalt(10);
+    db.admin.passwordHash = await bcrypt.hash(pass, salt);
+  }
+  await saveLocalDb(db);
+  return true;
+}
+
+// ================= Permanent Customer Authentication System =================
 export async function registerCustomer(
   email: string,
   pass: string,
   name?: string
 ): Promise<{ id: string; email: string; name?: string }> {
   const cleanEmail = email.toLowerCase().trim();
-  const mongo = await getMongoDb();
 
-  if (mongo) {
-    const existing = await mongo.collection("customers").findOne({
-      email: { $regex: new RegExp(`^${cleanEmail}$`, "i") },
-    });
-    if (existing) {
-      throw new Error("An account with this email already exists. Please log in.");
-    }
-
-    const salt = await bcrypt.genSalt(10);
-    const passwordHash = await bcrypt.hash(pass, salt);
-
-    const newCustomer = {
-      id: `CUST-${Math.floor(100000 + Math.random() * 900000)}`,
-      email: cleanEmail,
-      passwordHash,
-      name: name?.trim() || cleanEmail.split("@")[0],
-      createdAt: new Date().toISOString(),
-    };
-
-    await mongo.collection("customers").insertOne(newCustomer);
-    return {
-      id: newCustomer.id,
-      email: newCustomer.email,
-      name: newCustomer.name,
-    };
-  }
-
-  const db = await ensureLocalDb();
-  const existing = db.customers.find((c) => c.email.toLowerCase() === cleanEmail);
+  const existing = await getCustomerByEmail(cleanEmail);
   if (existing) {
     throw new Error("An account with this email already exists. Please log in.");
   }
@@ -502,13 +575,32 @@ export async function registerCustomer(
   const passwordHash = await bcrypt.hash(pass, salt);
 
   const newCustomer = {
-    id: `CUST-${Math.floor(100000 + Math.random() * 900000)}`,
+    id: `CUST-${Math.random().toString(36).substring(2, 6).toUpperCase()}-${Date.now().toString().slice(-4)}`,
     email: cleanEmail,
     passwordHash,
     name: name?.trim() || cleanEmail.split("@")[0],
     createdAt: new Date().toISOString(),
   };
 
+  try {
+    const saved = await withMongo(async (mongo) => {
+      await mongo.collection("customers").insertOne({ ...newCustomer });
+      return true;
+    });
+    if (saved) {
+      return {
+        id: newCustomer.id,
+        email: newCustomer.email,
+        name: newCustomer.name,
+      };
+    }
+  } catch (err: any) {
+    console.error("registerCustomer MongoDB error:", err);
+    throw new Error(err.message || "Failed to create account in database.");
+  }
+
+  const db = await ensureLocalDb();
+  if (!db.customers) db.customers = [];
   db.customers.push(newCustomer);
   await saveLocalDb(db);
 
@@ -524,26 +616,30 @@ export async function verifyCustomer(
   pass: string
 ): Promise<{ id: string; email: string; name?: string } | null> {
   const cleanEmail = email.toLowerCase().trim();
-  const mongo = await getMongoDb();
 
-  if (mongo) {
-    const customer = await mongo.collection("customers").findOne({
-      email: { $regex: new RegExp(`^${cleanEmail}$`, "i") },
+  try {
+    const user = await withMongo(async (mongo) => {
+      const customer = await mongo.collection("customers").findOne({
+        email: { $regex: new RegExp(`^${cleanEmail}$`, "i") },
+      });
+      if (!customer) return null;
+
+      const valid = await bcrypt.compare(pass, customer.passwordHash);
+      if (!valid) return null;
+
+      return {
+        id: customer.id,
+        email: customer.email,
+        name: customer.name,
+      };
     });
-    if (!customer) return null;
-
-    const valid = await bcrypt.compare(pass, customer.passwordHash);
-    if (!valid) return null;
-
-    return {
-      id: customer.id,
-      email: customer.email,
-      name: customer.name,
-    };
+    if (user !== null) return user;
+  } catch (err) {
+    console.error("verifyCustomer MongoDB error:", err);
   }
 
   const db = await ensureLocalDb();
-  const customer = db.customers.find((c) => c.email.toLowerCase() === cleanEmail);
+  const customer = db.customers?.find((c) => c.email.toLowerCase() === cleanEmail);
   if (!customer) return null;
 
   const valid = await bcrypt.compare(pass, customer.passwordHash);
@@ -560,22 +656,26 @@ export async function getCustomerByEmail(
   email: string
 ): Promise<{ id: string; email: string; name?: string } | null> {
   const cleanEmail = email.toLowerCase().trim();
-  const mongo = await getMongoDb();
 
-  if (mongo) {
-    const customer = await mongo.collection("customers").findOne({
-      email: { $regex: new RegExp(`^${cleanEmail}$`, "i") },
+  try {
+    const user = await withMongo(async (mongo) => {
+      const customer = await mongo.collection("customers").findOne({
+        email: { $regex: new RegExp(`^${cleanEmail}$`, "i") },
+      });
+      if (!customer) return null;
+      return {
+        id: customer.id,
+        email: customer.email,
+        name: customer.name,
+      };
     });
-    if (!customer) return null;
-    return {
-      id: customer.id,
-      email: customer.email,
-      name: customer.name,
-    };
+    if (user !== null) return user;
+  } catch (err) {
+    console.error("getCustomerByEmail MongoDB error:", err);
   }
 
   const db = await ensureLocalDb();
-  const customer = db.customers.find((c) => c.email.toLowerCase() === cleanEmail);
+  const customer = db.customers?.find((c) => c.email.toLowerCase() === cleanEmail);
   if (!customer) return null;
 
   return {
@@ -588,20 +688,24 @@ export async function getCustomerByEmail(
 export async function getCustomerById(
   id: string
 ): Promise<{ id: string; email: string; name?: string; createdAt?: string } | null> {
-  const mongo = await getMongoDb();
-  if (mongo) {
-    const customer = await mongo.collection("customers").findOne({ id });
-    if (!customer) return null;
-    return {
-      id: customer.id,
-      email: customer.email,
-      name: customer.name,
-      createdAt: customer.createdAt,
-    };
+  try {
+    const user = await withMongo(async (mongo) => {
+      const customer = await mongo.collection("customers").findOne({ id });
+      if (!customer) return null;
+      return {
+        id: customer.id,
+        email: customer.email,
+        name: customer.name,
+        createdAt: customer.createdAt,
+      };
+    });
+    if (user !== null) return user;
+  } catch (err) {
+    console.error("getCustomerById MongoDB error:", err);
   }
 
   const db = await ensureLocalDb();
-  const customer = db.customers.find((c) => c.id === id);
+  const customer = db.customers?.find((c) => c.id === id);
   if (!customer) return null;
 
   return {
@@ -620,19 +724,23 @@ export async function getCustomerOrders(identifier: string, emailFallback?: stri
   const cleanId = identifier.trim();
   const cleanEmail = (emailFallback || identifier).toLowerCase().trim();
 
-  const mongo = await getMongoDb();
-  if (mongo) {
-    const list = await mongo.collection("orders").find({
-      $or: [
-        { userId: cleanId },
-        { customerEmail: { $regex: new RegExp(`^${cleanEmail}$`, "i") } },
-      ],
-    }).sort({ createdAt: -1 }).toArray();
-    return list.map(({ _id, ...o }) => o as Order);
+  try {
+    const orders = await withMongo(async (mongo) => {
+      const list = await mongo.collection("orders").find({
+        $or: [
+          { userId: cleanId },
+          { customerEmail: { $regex: new RegExp(`^${cleanEmail}$`, "i") } },
+        ],
+      }).sort({ createdAt: -1 }).toArray();
+      return list.map(({ _id, ...o }) => o as Order);
+    });
+    if (orders) return orders;
+  } catch (err) {
+    console.error("getCustomerOrders MongoDB error:", err);
   }
 
   const db = await ensureLocalDb();
-  return db.orders
+  return (db.orders || [])
     .filter(
       (o) =>
         (o.userId && o.userId === cleanId) ||
@@ -669,15 +777,19 @@ export async function requestCustomerPasswordReset(
   const token = Math.floor(100000 + Math.random() * 900000).toString(); // 6-digit verification code
   const expiry = new Date(Date.now() + 15 * 60 * 1000).toISOString(); // 15 mins validity
 
-  const mongo = await getMongoDb();
-  if (mongo) {
-    const cust = await mongo.collection("customers").findOneAndUpdate(
-      { email: { $regex: new RegExp(`^${cleanEmail}$`, "i") } },
-      { $set: { resetToken: token, resetTokenExpiry: expiry } },
-      { returnDocument: "after" }
-    );
-    if (!cust) return null;
-    return { token, email: cleanEmail, name: (cust as any).name };
+  try {
+    const cust = await withMongo(async (mongo) => {
+      const res = await mongo.collection("customers").findOneAndUpdate(
+        { email: { $regex: new RegExp(`^${cleanEmail}$`, "i") } },
+        { $set: { resetToken: token, resetTokenExpiry: expiry } },
+        { returnDocument: "after" }
+      );
+      if (!res) return null;
+      return { token, email: cleanEmail, name: (res as any).name };
+    });
+    if (cust) return cust;
+  } catch (err) {
+    console.error("requestCustomerPasswordReset MongoDB error:", err);
   }
 
   const db = await ensureLocalDb();
@@ -699,20 +811,24 @@ export async function resetCustomerPassword(
   const passwordHash = await bcrypt.hash(newPass, salt);
   const now = new Date().toISOString();
 
-  const mongo = await getMongoDb();
-  if (mongo) {
-    const cust = await mongo.collection("customers").findOne({
-      email: { $regex: new RegExp(`^${cleanEmail}$`, "i") },
-      resetToken: token,
-      resetTokenExpiry: { $gt: now },
-    });
-    if (!cust) return false;
+  try {
+    const success = await withMongo(async (mongo) => {
+      const cust = await mongo.collection("customers").findOne({
+        email: { $regex: new RegExp(`^${cleanEmail}$`, "i") },
+        resetToken: token,
+        resetTokenExpiry: { $gt: now },
+      });
+      if (!cust) return false;
 
-    await mongo.collection("customers").updateOne(
-      { _id: cust._id },
-      { $set: { passwordHash }, $unset: { resetToken: "", resetTokenExpiry: "" } }
-    );
-    return true;
+      await mongo.collection("customers").updateOne(
+        { _id: cust._id },
+        { $set: { passwordHash }, $unset: { resetToken: "", resetTokenExpiry: "" } }
+      );
+      return true;
+    });
+    if (success !== null) return success;
+  } catch (err) {
+    console.error("resetCustomerPassword MongoDB error:", err);
   }
 
   const db = await ensureLocalDb();
@@ -737,21 +853,25 @@ export async function changeCustomerPassword(
   currentPass: string,
   newPass: string
 ): Promise<{ success: boolean; error?: string }> {
-  const mongo = await getMongoDb();
-  if (mongo) {
-    const cust = await mongo.collection("customers").findOne({ id: userId });
-    if (!cust) return { success: false, error: "Account not found." };
+  try {
+    const result = await withMongo(async (mongo) => {
+      const cust = await mongo.collection("customers").findOne({ id: userId });
+      if (!cust) return { success: false, error: "Account not found." };
 
-    const valid = await bcrypt.compare(currentPass, (cust as any).passwordHash);
-    if (!valid) return { success: false, error: "Current password is incorrect." };
+      const valid = await bcrypt.compare(currentPass, (cust as any).passwordHash);
+      if (!valid) return { success: false, error: "Current password is incorrect." };
 
-    const salt = await bcrypt.genSalt(10);
-    const passwordHash = await bcrypt.hash(newPass, salt);
-    await mongo.collection("customers").updateOne(
-      { _id: cust._id },
-      { $set: { passwordHash } }
-    );
-    return { success: true };
+      const salt = await bcrypt.genSalt(10);
+      const passwordHash = await bcrypt.hash(newPass, salt);
+      await mongo.collection("customers").updateOne(
+        { _id: cust._id },
+        { $set: { passwordHash } }
+      );
+      return { success: true };
+    });
+    if (result) return result;
+  } catch (err) {
+    console.error("changeCustomerPassword MongoDB error:", err);
   }
 
   const db = await ensureLocalDb();

@@ -75,8 +75,8 @@ function OrderFlow() {
   const searchParams = useSearchParams();
   const initialService = (searchParams.get("service") as ServiceType) || "popularity";
 
-  // Step state: 0 = Auth required, 1 = Details, 2 = Payment QR, 3 = Confirmation
-  const [step, setStep] = useState<0 | 1 | 2 | 3>(0);
+  // Step state: 1 = Details, 2 = Payment QR, 3 = Confirmation (0 = optional auth modal)
+  const [step, setStep] = useState<0 | 1 | 2 | 3>(1);
   const [currentUser, setCurrentUser] = useState<any | null>(null);
   const [loadingUser, setLoadingUser] = useState(true);
 
@@ -130,12 +130,9 @@ function OrderFlow() {
         const meData = await meRes.json();
         if (meData.authenticated && meData.user) {
           setCurrentUser(meData.user);
-          setStep(1); // User already logged in
-        } else {
-          setStep(0); // Require account
         }
       } catch (err) {
-        setStep(0);
+        // Continue smoothly
       } finally {
         setLoadingUser(false);
       }
@@ -368,9 +365,6 @@ function OrderFlow() {
       const data = await res.json();
 
       if (!res.ok) {
-        if (res.status === 401) {
-          setStep(0); // Require login if session expired
-        }
         throw new Error(data.error || "Failed to initialize order.");
       }
 
