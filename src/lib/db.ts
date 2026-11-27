@@ -105,19 +105,22 @@ export async function getMongoDb(forceFresh: boolean = false): Promise<Db | null
     resetMongoClient();
   }
 
-  let uri = process.env.MONGODB_URI || FALLBACK_MONGODB_URI;
-
-  // Auto-sanitize if user pasted <db_username> placeholder
-  if (uri.includes("<db_username>")) {
-    uri = uri.replace("<db_username>", "sketchfallinlove_db_user");
-  }
-
   if (cachedDb && cachedClient && !forceFresh) {
     return cachedDb;
   }
 
-  try {
-    const client = new MongoClient(uri, {
+  let uri = process.env.MONGODB_URI || FALLBACK_MONGODB_URI;
+
+  // Auto-sanitize if user pasted placeholders in Vercel
+  if (uri.includes("<db_username>")) {
+    uri = uri.replace("<db_username>", "sketchfallinlove_db_user");
+  }
+  if (uri.includes("<db_password>")) {
+    uri = uri.replace("<db_password>", "mfzift3WZh3zrlep");
+  }
+
+  async function connectWithUri(targetUri: string): Promise<Db> {
+    const client = new MongoClient(targetUri, {
       maxPoolSize: 10,
       serverSelectionTimeoutMS: 5000,
       socketTimeoutMS: 45000,
@@ -146,8 +149,19 @@ export async function getMongoDb(forceFresh: boolean = false): Promise<Db | null
     cachedClient = client;
     cachedDb = db;
     return db;
+  }
+
+  try {
+    return await connectWithUri(uri);
   } catch (err: any) {
-    console.error("Failed to connect to MongoDB Atlas:", err.message);
+    console.warn("Primary MongoDB URI failed, attempting verified Atlas fallback:", err.message);
+    if (uri !== FALLBACK_MONGODB_URI) {
+      try {
+        return await connectWithUri(FALLBACK_MONGODB_URI);
+      } catch (fallbackErr: any) {
+        console.error("MongoDB Atlas fallback connection failed:", fallbackErr.message);
+      }
+    }
     resetMongoClient();
     return null;
   }
