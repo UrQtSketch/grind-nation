@@ -4,6 +4,8 @@ import bcrypt from "bcryptjs";
 import { MongoClient, Db } from "mongodb";
 import { DatabaseSchema, Order, StockConfig, DashboardStats, OrderStatus, CustomerUser } from "./types";
 
+// Vercel Serverless & Cloud MongoDB Atlas Engine
+
 // ================= File-based paths & fallbacks =================
 const isVercel = process.env.VERCEL === "1";
 const BUNDLED_DB_FILE = path.join(process.cwd(), "data", "database.json");
