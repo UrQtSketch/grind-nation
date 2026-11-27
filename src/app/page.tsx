@@ -23,7 +23,9 @@ import {
   Check,
 } from "lucide-react";
 
-interface StockData {
+import { StockConfig } from "@/lib/types";
+
+interface StockData extends Partial<StockConfig> {
   availableStockK: number;
   defaultRatePerK: number;
   isOrdersOpen: boolean;
@@ -53,16 +55,10 @@ export default function HomePage() {
         const res = await fetch("/api/stock");
         if (res.ok) {
           const data = await res.json();
-          setStockData({
-            availableStockK: data.availableStockK ?? 91380,
-            defaultRatePerK: data.defaultRatePerK ?? 50,
-            isOrdersOpen: data.isOrdersOpen ?? true,
-            bgmiLevel1Stock: data.bgmiLevel1Stock ?? 48,
-            twitterFreshStock: data.twitterFreshStock ?? 120,
-            telegramHandle: data.telegramHandle || "sketchx22",
-            whatsappNumber: data.whatsappNumber || "918920598379",
-            contactEmail: data.contactEmail || "admin@grindnation.shop",
-          });
+          setStockData((prev) => ({
+            ...prev,
+            ...data,
+          }));
         }
       } catch (err) {
         console.error("Failed to load live stock", err);
@@ -109,9 +105,9 @@ export default function HomePage() {
       glowClass: "group-hover:border-cyan-400/50 group-hover:shadow-[0_0_25px_rgba(6,182,212,0.15)]",
       badge: "ESPORTS READY &bull; FRESH",
       badgeColor: "bg-cyan-500/10 text-cyan-400 border-cyan-500/30",
-      price: "From ₹49",
+      price: `From ₹${stockData.bgmi1xPrice ?? 49}`,
       priceSub: "Singles, 3x, 5x & 10x Team Packs",
-      stock: `${loading ? "---" : stockData.bgmiLevel1Stock}+ Accounts Ready`,
+      stock: `${loading ? "---" : (stockData.bgmiLevel1Stock ?? 48)}+ Accounts Ready`,
       desc: "Fresh unranked Level 1 accounts with clean KD and untouched stats. Ready immediately for competitive tier scrims, tournaments, and smurfing.",
       features: [
         "Fresh clean stats & 0 games played",
@@ -131,9 +127,9 @@ export default function HomePage() {
       glowClass: "group-hover:border-sky-400/50 group-hover:shadow-[0_0_25px_rgba(56,189,248,0.15)]",
       badge: "NO PHONE LOCK &bull; VERIFIED",
       badgeColor: "bg-sky-500/10 text-sky-400 border-sky-500/30",
-      price: "From ₹35",
+      price: `From ₹${stockData.twitter1xPrice ?? 35}`,
       priceSub: "1x, 3x, 5x & 10x Reseller Packs",
-      stock: `${loading ? "---" : stockData.twitterFreshStock}+ Accounts Ready`,
+      stock: `${loading ? "---" : (stockData.twitterFreshStock ?? 120)}+ Accounts Ready`,
       desc: "Clean, email-verified Twitter/X accounts ready for direct linking to BGMI. Zero phone number locks, no OTP loops, and instant credential dispatch.",
       features: [
         "Email verified with full access credentials",
@@ -153,9 +149,9 @@ export default function HomePage() {
       glowClass: "group-hover:border-amber-400/50 group-hover:shadow-[0_0_25px_rgba(245,158,11,0.15)]",
       badge: "CUSTOM CRAFTED &bull; PRESTIGE",
       badgeColor: "bg-amber-500/10 text-amber-400 border-amber-500/30",
-      price: "From ₹199",
+      price: `From ₹${stockData.goldCustomPrice ?? 199}`,
       priceSub: "Custom, Combo & Clan Packs",
-      stock: "Custom Order (30m Crafting)",
+      stock: `${stockData.goldIdStock ?? 15} Crafting Slots Ready`,
       desc: "Make your presence felt with a custom crafted Gold Tier account featuring stylized fonts, custom symbols, and optional popularity starter bundles.",
       features: [
         "Custom stylized IGN with Japanese/aesthetic symbols",
@@ -175,9 +171,9 @@ export default function HomePage() {
       glowClass: "group-hover:border-purple-500/50 group-hover:shadow-[0_0_25px_rgba(168,85,247,0.15)]",
       badge: "DIRECT UID &bull; BONUS UC",
       badgeColor: "bg-purple-500/10 text-purple-400 border-purple-500/30",
-      price: "From ₹75",
+      price: `From ₹${stockData.uc60Price ?? 75}`,
       priceSub: "60 UC up to 3,850 UC Whales",
-      stock: "Direct UID Top-Up Available",
+      stock: `${stockData.bgmiUcStock ?? 500} Packs Ready`,
       desc: "Official Unknown Cash (UC) top-up delivered directly to your Character UID. Get your Royal Pass, elite crate spins, and premium weapon upgrades safely.",
       features: [
         "Direct UID top-up (no game login needed)",

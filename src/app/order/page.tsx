@@ -27,19 +27,10 @@ import {
   Diamond,
   Zap,
 } from "lucide-react";
-import { Order, ServiceType } from "@/lib/types";
+import { Order, ServiceType, StockConfig } from "@/lib/types";
 
-interface StockConfigResponse {
-  availableStockK: number;
-  defaultRatePerK: number;
-  isOrdersOpen: boolean;
-  bgmiLevel1Stock: number;
-  twitterFreshStock: number;
-  upiId: string;
-  upiPayeeName: string;
-  telegramHandle: string;
-  whatsappNumber: string;
-  contactEmail: string;
+interface StockConfigResponse extends Partial<StockConfig> {
+  stock?: number;
 }
 
 // Preset Packs for other services
@@ -83,11 +74,11 @@ function OrderFlow() {
   // Selected Service
   const [serviceType, setServiceType] = useState<ServiceType>(initialService);
 
-  // Service pack selections
-  const [selectedBgmiPack, setSelectedBgmiPack] = useState(BGMI_ID_PACKS[0]);
-  const [selectedTwitterPack, setSelectedTwitterPack] = useState(TWITTER_ID_PACKS[0]);
-  const [selectedGoldPack, setSelectedGoldPack] = useState(GOLD_ID_PACKS[0]);
-  const [selectedUcPack, setSelectedUcPack] = useState(BGMI_UC_PACKS[1]);
+  // Service pack selections (ID tracking)
+  const [selectedBgmiPackId, setSelectedBgmiPackId] = useState("id_1");
+  const [selectedTwitterPackId, setSelectedTwitterPackId] = useState("tw_1");
+  const [selectedGoldPackId, setSelectedGoldPackId] = useState("gold_custom");
+  const [selectedUcPackId, setSelectedUcPackId] = useState("uc_385");
 
   // Auth Form State (for Step 0)
   const [authMode, setAuthMode] = useState<"register" | "login">("register");
@@ -166,6 +157,40 @@ function OrderFlow() {
       setServiceType(srv);
     }
   }, [searchParams]);
+
+  // Dynamic packs reading live admin prices
+  const bgmiPacks = [
+    { id: "id_1", title: "1x Fresh Level 1 ID", price: config?.bgmi1xPrice ?? 49, badge: "Starter", desc: "Fresh unranked scrim account" },
+    { id: "id_3", title: "3x Scrim Smurf Pack", price: config?.bgmi3xPrice ?? 129, badge: "Popular", desc: "3x Clean Level 1 IDs (Save ₹18)" },
+    { id: "id_5", title: "5x Competitive Bulk", price: config?.bgmi5xPrice ?? 199, badge: "Best Value", desc: "5x Clean Level 1 IDs (Save ₹46)" },
+    { id: "id_10", title: "10x Team Bulk Pack", price: config?.bgmi10xPrice ?? 349, badge: "Squad Pack", desc: "10x Level 1 IDs for scrim roster" },
+  ];
+
+  const twitterPacks = [
+    { id: "tw_1", title: "1x Twitter Fresh Account", price: config?.twitter1xPrice ?? 35, badge: "Single", desc: "Email verified, ready to link" },
+    { id: "tw_3", title: "3x Twitter Accounts Pack", price: config?.twitter3xPrice ?? 99, badge: "Most Popular", desc: "3x Fresh accounts for multiple links" },
+    { id: "tw_5", title: "5x Twitter Accounts Pack", price: config?.twitter5xPrice ?? 159, badge: "Best Deal", desc: "5x Fresh accounts (Save ₹16)" },
+    { id: "tw_10", title: "10x Bulk Reseller Pack", price: config?.twitter10xPrice ?? 299, badge: "Reseller", desc: "10x Fresh accounts ready to dispatch" },
+  ];
+
+  const goldPacks = [
+    { id: "gold_custom", title: "Custom Stylized Gold ID", price: config?.goldCustomPrice ?? 199, badge: "Custom", desc: "Crafted Gold Tier + Stylized Name" },
+    { id: "gold_starter", title: "Gold ID + 10K Pop Combo", price: config?.goldComboPrice ?? 449, badge: "Combo Deal", desc: "Gold tier account + 10,000 popularity push" },
+    { id: "gold_squad", title: "Squad Gold ID Batch (3 IDs)", price: config?.goldSquadPrice ?? 549, badge: "Clan Pack", desc: "3x Matching Gold Tier accounts for team" },
+  ];
+
+  const ucPacks = [
+    { id: "uc_60", title: "60 UC Direct", price: config?.uc60Price ?? 75, badge: "Instant", desc: "60 UC direct to in-game UID" },
+    { id: "uc_385", title: "385 UC [325 + 60 Bonus]", price: config?.uc385Price ?? 380, badge: "Popular", desc: "Royal Pass starter pack" },
+    { id: "uc_720", title: "720 UC [660 + 60 Bonus]", price: config?.uc720Price ?? 749, badge: "Best Seller", desc: "Full Elite Pass Upgrade" },
+    { id: "uc_1800", title: "1,800 UC [1500 + 300 Bonus]", price: config?.uc1800Price ?? 1850, badge: "High Value", desc: "Crate & Lucky Spin Pack" },
+    { id: "uc_3850", title: "3,850 UC [3000 + 850 Bonus]", price: config?.uc3850Price ?? 3799, badge: "Pro Whale", desc: "Maximum bonus rate" },
+  ];
+
+  const selectedBgmiPack = bgmiPacks.find((p) => p.id === selectedBgmiPackId) || bgmiPacks[0];
+  const selectedTwitterPack = twitterPacks.find((p) => p.id === selectedTwitterPackId) || twitterPacks[0];
+  const selectedGoldPack = goldPacks.find((p) => p.id === selectedGoldPackId) || goldPacks[0];
+  const selectedUcPack = ucPacks.find((p) => p.id === selectedUcPackId) || ucPacks[1];
 
   // Compute total price based on service
   let calculatedTotalPrice = 0;
@@ -858,10 +883,10 @@ function OrderFlow() {
                     Select Account Quantity / Pack:
                   </label>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    {BGMI_ID_PACKS.map((pack) => (
+                    {bgmiPacks.map((pack) => (
                       <div
                         key={pack.id}
-                        onClick={() => setSelectedBgmiPack(pack)}
+                        onClick={() => setSelectedBgmiPackId(pack.id)}
                         className={`p-4 rounded-xl border cursor-pointer transition-all ${
                           selectedBgmiPack.id === pack.id
                             ? "bg-[#00FF88]/15 border-[#00FF88] text-white glow-green-sm"
@@ -908,10 +933,10 @@ function OrderFlow() {
                     Select Twitter Stock Pack:
                   </label>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    {TWITTER_ID_PACKS.map((pack) => (
+                    {twitterPacks.map((pack) => (
                       <div
                         key={pack.id}
-                        onClick={() => setSelectedTwitterPack(pack)}
+                        onClick={() => setSelectedTwitterPackId(pack.id)}
                         className={`p-4 rounded-xl border cursor-pointer transition-all ${
                           selectedTwitterPack.id === pack.id
                             ? "bg-[#00FF88]/15 border-[#00FF88] text-white glow-green-sm"
@@ -958,10 +983,10 @@ function OrderFlow() {
                     Select Gold ID Creation Package:
                   </label>
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                    {GOLD_ID_PACKS.map((pack) => (
+                    {goldPacks.map((pack) => (
                       <div
                         key={pack.id}
-                        onClick={() => setSelectedGoldPack(pack)}
+                        onClick={() => setSelectedGoldPackId(pack.id)}
                         className={`p-4 rounded-xl border cursor-pointer transition-all ${
                           selectedGoldPack.id === pack.id
                             ? "bg-[#00FF88]/15 border-[#00FF88] text-white glow-green-sm"
@@ -1049,10 +1074,10 @@ function OrderFlow() {
                       Select UC Pack:
                     </label>
                     <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-                      {BGMI_UC_PACKS.map((pack) => (
+                      {ucPacks.map((pack) => (
                         <div
                           key={pack.id}
-                          onClick={() => setSelectedUcPack(pack)}
+                          onClick={() => setSelectedUcPackId(pack.id)}
                           className={`p-3.5 rounded-xl border cursor-pointer transition-all ${
                             selectedUcPack.id === pack.id
                               ? "bg-[#00FF88]/15 border-[#00FF88] text-white glow-green-sm"

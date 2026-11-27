@@ -44,8 +44,40 @@ export interface StockConfig {
   availableStockK: number;
   defaultRatePerK: number;
   isOrdersOpen: boolean;
+
+  // BGMI Level 1 IDs
   bgmiLevel1Stock: number;
+  bgmi1xPrice?: number;
+  bgmi3xPrice?: number;
+  bgmi5xPrice?: number;
+  bgmi10xPrice?: number;
+  isBgmiIdOpen?: boolean;
+
+  // Twitter (X) IDs
   twitterFreshStock: number;
+  twitter1xPrice?: number;
+  twitter3xPrice?: number;
+  twitter5xPrice?: number;
+  twitter10xPrice?: number;
+  isTwitterIdOpen?: boolean;
+
+  // Gold IDs
+  goldIdStock?: number;
+  goldCustomPrice?: number;
+  goldComboPrice?: number;
+  goldSquadPrice?: number;
+  isGoldIdOpen?: boolean;
+
+  // BGMI UC
+  bgmiUcStock?: number;
+  uc60Price?: number;
+  uc385Price?: number;
+  uc720Price?: number;
+  uc1800Price?: number;
+  uc3850Price?: number;
+  isBgmiUcOpen?: boolean;
+
+  // Payment & Contact Info
   upiId: string;
   upiPayeeName: string;
   telegramHandle: string;

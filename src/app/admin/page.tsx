@@ -46,11 +46,39 @@ export default function AdminDashboardPage() {
   const [orders, setOrders] = useState<Order[]>([]);
   const [stockConfig, setStockConfig] = useState<StockConfig | null>(null);
 
-  // Stock edit states
+  // Multi-service stock & pricing states
+  const [activeStockTab, setActiveStockTab] = useState<"all" | "popularity" | "bgmi_id" | "twitter_id" | "gold_id" | "bgmi_uc">("all");
   const [editingStockK, setEditingStockK] = useState("");
   const [editingRate, setEditingRate] = useState("");
+
+  // Level 1 IDs
   const [editingBgmiStock, setEditingBgmiStock] = useState("");
+  const [editingBgmi1xPrice, setEditingBgmi1xPrice] = useState("49");
+  const [editingBgmi3xPrice, setEditingBgmi3xPrice] = useState("129");
+  const [editingBgmi5xPrice, setEditingBgmi5xPrice] = useState("199");
+  const [editingBgmi10xPrice, setEditingBgmi10xPrice] = useState("349");
+
+  // Twitter IDs
   const [editingTwitterStock, setEditingTwitterStock] = useState("");
+  const [editingTwitter1xPrice, setEditingTwitter1xPrice] = useState("35");
+  const [editingTwitter3xPrice, setEditingTwitter3xPrice] = useState("99");
+  const [editingTwitter5xPrice, setEditingTwitter5xPrice] = useState("159");
+  const [editingTwitter10xPrice, setEditingTwitter10xPrice] = useState("299");
+
+  // Gold IDs
+  const [editingGoldStock, setEditingGoldStock] = useState("15");
+  const [editingGoldCustomPrice, setEditingGoldCustomPrice] = useState("199");
+  const [editingGoldComboPrice, setEditingGoldComboPrice] = useState("449");
+  const [editingGoldSquadPrice, setEditingGoldSquadPrice] = useState("549");
+
+  // BGMI UC
+  const [editingUcStock, setEditingUcStock] = useState("500");
+  const [editingUc60Price, setEditingUc60Price] = useState("75");
+  const [editingUc385Price, setEditingUc385Price] = useState("380");
+  const [editingUc720Price, setEditingUc720Price] = useState("749");
+  const [editingUc1800Price, setEditingUc1800Price] = useState("1850");
+  const [editingUc3850Price, setEditingUc3850Price] = useState("3799");
+
   const [savingConfig, setSavingConfig] = useState(false);
   const [configSuccessMsg, setConfigSuccessMsg] = useState<string | null>(null);
 
@@ -110,10 +138,39 @@ export default function AdminDashboardPage() {
       if (stockRes.ok) {
         const cfg = await stockRes.json();
         setStockConfig(cfg);
+        // Popularity
         setEditingStockK(String(cfg.availableStockK ?? 91380));
         setEditingRate(String(cfg.defaultRatePerK ?? 50));
+
+        // Level 1 IDs
         setEditingBgmiStock(String(cfg.bgmiLevel1Stock ?? 48));
+        setEditingBgmi1xPrice(String(cfg.bgmi1xPrice ?? 49));
+        setEditingBgmi3xPrice(String(cfg.bgmi3xPrice ?? 129));
+        setEditingBgmi5xPrice(String(cfg.bgmi5xPrice ?? 199));
+        setEditingBgmi10xPrice(String(cfg.bgmi10xPrice ?? 349));
+
+        // Twitter IDs
         setEditingTwitterStock(String(cfg.twitterFreshStock ?? 120));
+        setEditingTwitter1xPrice(String(cfg.twitter1xPrice ?? 35));
+        setEditingTwitter3xPrice(String(cfg.twitter3xPrice ?? 99));
+        setEditingTwitter5xPrice(String(cfg.twitter5xPrice ?? 159));
+        setEditingTwitter10xPrice(String(cfg.twitter10xPrice ?? 299));
+
+        // Gold IDs
+        setEditingGoldStock(String(cfg.goldIdStock ?? 15));
+        setEditingGoldCustomPrice(String(cfg.goldCustomPrice ?? 199));
+        setEditingGoldComboPrice(String(cfg.goldComboPrice ?? 449));
+        setEditingGoldSquadPrice(String(cfg.goldSquadPrice ?? 549));
+
+        // BGMI UC
+        setEditingUcStock(String(cfg.bgmiUcStock ?? 500));
+        setEditingUc60Price(String(cfg.uc60Price ?? 75));
+        setEditingUc385Price(String(cfg.uc385Price ?? 380));
+        setEditingUc720Price(String(cfg.uc720Price ?? 749));
+        setEditingUc1800Price(String(cfg.uc1800Price ?? 1850));
+        setEditingUc3850Price(String(cfg.uc3850Price ?? 3799));
+
+        // Payment & Contact
         setUpiIdInput(cfg.upiId || "");
         setUpiPayeeInput(cfg.upiPayeeName || "");
         setTelegramInput(cfg.telegramHandle || "");
@@ -127,8 +184,8 @@ export default function AdminDashboardPage() {
   }
 
   // Handle Multi-Service Stock & Rate Quick Update
-  async function handleQuickStockUpdate(e: React.FormEvent) {
-    e.preventDefault();
+  async function handleQuickStockUpdate(e?: React.FormEvent) {
+    if (e) e.preventDefault();
     setSavingConfig(true);
     setConfigSuccessMsg(null);
 
@@ -139,17 +196,39 @@ export default function AdminDashboardPage() {
         body: JSON.stringify({
           availableStockK: parseFloat(editingStockK) || 0,
           defaultRatePerK: parseFloat(editingRate) || 0,
+
           bgmiLevel1Stock: parseInt(editingBgmiStock, 10) || 0,
+          bgmi1xPrice: parseFloat(editingBgmi1xPrice) || 49,
+          bgmi3xPrice: parseFloat(editingBgmi3xPrice) || 129,
+          bgmi5xPrice: parseFloat(editingBgmi5xPrice) || 199,
+          bgmi10xPrice: parseFloat(editingBgmi10xPrice) || 349,
+
           twitterFreshStock: parseInt(editingTwitterStock, 10) || 0,
+          twitter1xPrice: parseFloat(editingTwitter1xPrice) || 35,
+          twitter3xPrice: parseFloat(editingTwitter3xPrice) || 99,
+          twitter5xPrice: parseFloat(editingTwitter5xPrice) || 159,
+          twitter10xPrice: parseFloat(editingTwitter10xPrice) || 299,
+
+          goldIdStock: parseInt(editingGoldStock, 10) || 15,
+          goldCustomPrice: parseFloat(editingGoldCustomPrice) || 199,
+          goldComboPrice: parseFloat(editingGoldComboPrice) || 449,
+          goldSquadPrice: parseFloat(editingGoldSquadPrice) || 549,
+
+          bgmiUcStock: parseInt(editingUcStock, 10) || 500,
+          uc60Price: parseFloat(editingUc60Price) || 75,
+          uc385Price: parseFloat(editingUc385Price) || 380,
+          uc720Price: parseFloat(editingUc720Price) || 749,
+          uc1800Price: parseFloat(editingUc1800Price) || 1850,
+          uc3850Price: parseFloat(editingUc3850Price) || 3799,
         }),
       });
 
-      if (!res.ok) throw new Error("Failed to update stock");
+      if (!res.ok) throw new Error("Failed to update stock and pricing");
 
       const data = await res.json();
       setStockConfig(data.stock);
-      setConfigSuccessMsg("All inventory & rates successfully updated!");
-      setTimeout(() => setConfigSuccessMsg(null), 3000);
+      setConfigSuccessMsg("All 5 Services inventory & prices updated live!");
+      setTimeout(() => setConfigSuccessMsg(null), 3500);
       loadAllData();
     } catch (err: any) {
       alert(err.message);
@@ -525,16 +604,16 @@ export default function AdminDashboardPage() {
         </div>
       </div>
 
-      {/* Quick Stock & Rate Control Card */}
-      <div className="cyber-card p-6 rounded-2xl border border-[#00FF88]/20 bg-[#0F1420]/90">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-4">
+      {/* Multi-Product Stock & Pricing Control Card */}
+      <div className="cyber-card p-6 sm:p-8 rounded-2xl border border-[#00FF88]/30 bg-[#0F1420]/95 space-y-6">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-white/10 pb-5">
           <div>
-            <h3 className="text-base font-mono font-bold text-white tracking-wider flex items-center gap-2">
-              <Layers className="w-4 h-4 text-[#00FF88]" />
-              MULTI-PRODUCT STOCK &amp; PRICING CONTROLS
+            <h3 className="text-base sm:text-lg font-mono font-bold text-white tracking-wider flex items-center gap-2">
+              <Layers className="w-5 h-5 text-[#00FF88]" />
+              SERVICE STOCK &amp; PRICING MASTER CONTROLS
             </h3>
-            <p className="text-xs font-mono text-slate-400">
-              Live updates sync directly to the homepage inventory radar and user checkout forms.
+            <p className="text-xs font-mono text-slate-400 mt-1">
+              Directly control rate &amp; stock for all 5 services. Changes sync instantly to homepage radar &amp; checkout.
             </p>
           </div>
 
@@ -542,9 +621,9 @@ export default function AdminDashboardPage() {
             <span className="text-slate-400">Storefront Status:</span>
             <button
               onClick={handleToggleOrdersOpen}
-              className={`px-3 py-1.5 rounded font-bold border transition-all ${
+              className={`px-3.5 py-1.5 rounded font-bold border transition-all ${
                 stockConfig?.isOrdersOpen
-                  ? "bg-[#00FF88]/20 border-[#00FF88] text-[#00FF88]"
+                  ? "bg-[#00FF88]/20 border-[#00FF88] text-[#00FF88] glow-green-sm"
                   : "bg-red-500/20 border-red-500 text-red-400"
               }`}
             >
@@ -553,74 +632,351 @@ export default function AdminDashboardPage() {
           </div>
         </div>
 
-        <form onSubmit={handleQuickStockUpdate} className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-5 gap-4 items-end">
-          <div>
-            <label className="block text-[11px] font-mono uppercase text-slate-400 mb-1">
-              Popularity Stock (K)
-            </label>
-            <input
-              type="number"
-              value={editingStockK}
-              onChange={(e) => setEditingStockK(e.target.value)}
-              className="w-full px-3 py-2 bg-black/50 border border-white/10 rounded font-mono text-xs text-white focus:outline-none focus:border-[#00FF88]"
-            />
+        {/* Service Filter Tabs */}
+        <div className="flex flex-wrap items-center gap-2 font-mono text-xs">
+          {[
+            { id: "all", label: "All 5 Services", icon: Layers },
+            { id: "popularity", label: "Popularity", icon: Zap },
+            { id: "bgmi_id", label: "Level 1 IDs", icon: Gamepad2 },
+            { id: "twitter_id", label: "Twitter IDs", icon: Send },
+            { id: "gold_id", label: "Gold IDs", icon: Crown },
+            { id: "bgmi_uc", label: "BGMI UC", icon: Diamond },
+          ].map((tab) => {
+            const Icon = tab.icon;
+            const isActive = activeStockTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setActiveStockTab(tab.id as any)}
+                className={`px-3 py-1.5 rounded-lg border flex items-center gap-1.5 transition-all ${
+                  isActive
+                    ? "bg-[#00FF88] text-black border-[#00FF88] font-bold shadow-sm"
+                    : "bg-white/[0.03] border-white/10 text-slate-400 hover:text-white hover:border-white/20"
+                }`}
+              >
+                <Icon className="w-3.5 h-3.5" />
+                <span>{tab.label}</span>
+              </button>
+            );
+          })}
+        </div>
+
+        <form onSubmit={handleQuickStockUpdate} className="space-y-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+            {/* 1. Popularity Card */}
+            {(activeStockTab === "all" || activeStockTab === "popularity") && (
+              <div className="p-4 rounded-xl border border-[#00FF88]/30 bg-black/40 space-y-3 font-mono text-xs">
+                <div className="flex items-center justify-between border-b border-white/10 pb-2">
+                  <span className="font-bold text-[#00FF88] flex items-center gap-1.5">
+                    <Zap className="w-4 h-4" />
+                    BGMI Popularity
+                  </span>
+                  <span className="text-[10px] text-slate-400">Scale Push</span>
+                </div>
+                <div>
+                  <label className="block text-[11px] uppercase text-slate-400 mb-1">
+                    Available Stock (K)
+                  </label>
+                  <input
+                    type="number"
+                    value={editingStockK}
+                    onChange={(e) => setEditingStockK(e.target.value)}
+                    className="w-full px-3 py-2 bg-black/60 border border-white/10 focus:border-[#00FF88] rounded text-white focus:outline-none"
+                    placeholder="91380"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] uppercase text-slate-400 mb-1">
+                    Rate per 1,000 Pop (₹)
+                  </label>
+                  <input
+                    type="number"
+                    step="0.01"
+                    value={editingRate}
+                    onChange={(e) => setEditingRate(e.target.value)}
+                    className="w-full px-3 py-2 bg-black/60 border border-white/10 focus:border-[#00FF88] rounded text-white focus:outline-none"
+                    placeholder="50"
+                  />
+                </div>
+              </div>
+            )}
+
+            {/* 2. Level 1 Scrim IDs Card */}
+            {(activeStockTab === "all" || activeStockTab === "bgmi_id") && (
+              <div className="p-4 rounded-xl border border-cyan-500/30 bg-black/40 space-y-3 font-mono text-xs">
+                <div className="flex items-center justify-between border-b border-white/10 pb-2">
+                  <span className="font-bold text-cyan-400 flex items-center gap-1.5">
+                    <Gamepad2 className="w-4 h-4" />
+                    Level 1 Scrim IDs
+                  </span>
+                  <span className="text-[10px] text-slate-400">Fresh Smurfs</span>
+                </div>
+                <div>
+                  <label className="block text-[11px] uppercase text-cyan-400 mb-1">
+                    Available Stock Count
+                  </label>
+                  <input
+                    type="number"
+                    value={editingBgmiStock}
+                    onChange={(e) => setEditingBgmiStock(e.target.value)}
+                    className="w-full px-3 py-2 bg-black/60 border border-cyan-500/30 focus:border-cyan-400 rounded text-white focus:outline-none"
+                    placeholder="48"
+                  />
+                </div>
+                <div className="grid grid-cols-2 gap-2">
+                  <div>
+                    <label className="block text-[10px] text-slate-400 mb-1">1x ID Price (₹)</label>
+                    <input
+                      type="number"
+                      value={editingBgmi1xPrice}
+                      onChange={(e) => setEditingBgmi1xPrice(e.target.value)}
+                      className="w-full px-2.5 py-1.5 bg-black/60 border border-white/10 focus:border-cyan-400 rounded text-white focus:outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[10px] text-slate-400 mb-1">3x Pack Price (₹)</label>
+                    <input
+                      type="number"
+                      value={editingBgmi3xPrice}
+                      onChange={(e) => setEditingBgmi3xPrice(e.target.value)}
+                      className="w-full px-2.5 py-1.5 bg-black/60 border border-white/10 focus:border-cyan-400 rounded text-white focus:outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[10px] text-slate-400 mb-1">5x Pack Price (₹)</label>
+                    <input
+                      type="number"
+                      value={editingBgmi5xPrice}
+                      onChange={(e) => setEditingBgmi5xPrice(e.target.value)}
+                      className="w-full px-2.5 py-1.5 bg-black/60 border border-white/10 focus:border-cyan-400 rounded text-white focus:outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[10px] text-slate-400 mb-1">10x Team Price (₹)</label>
+                    <input
+                      type="number"
+                      value={editingBgmi10xPrice}
+                      onChange={(e) => setEditingBgmi10xPrice(e.target.value)}
+                      className="w-full px-2.5 py-1.5 bg-black/60 border border-white/10 focus:border-cyan-400 rounded text-white focus:outline-none"
+                    />
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* 3. Twitter (X) Fresh IDs Card */}
+            {(activeStockTab === "all" || activeStockTab === "twitter_id") && (
+              <div className="p-4 rounded-xl border border-sky-500/30 bg-black/40 space-y-3 font-mono text-xs">
+                <div className="flex items-center justify-between border-b border-white/10 pb-2">
+                  <span className="font-bold text-sky-400 flex items-center gap-1.5">
+                    <Send className="w-4 h-4" />
+                    Twitter Fresh IDs
+                  </span>
+                  <span className="text-[10px] text-slate-400">Email Verified</span>
+                </div>
+                <div>
+                  <label className="block text-[11px] uppercase text-sky-400 mb-1">
+                    Available Stock Count
+                  </label>
+                  <input
+                    type="number"
+                    value={editingTwitterStock}
+                    onChange={(e) => setEditingTwitterStock(e.target.value)}
+                    className="w-full px-3 py-2 bg-black/60 border border-sky-500/30 focus:border-sky-400 rounded text-white focus:outline-none"
+                    placeholder="120"
+                  />
+                </div>
+                <div className="grid grid-cols-2 gap-2">
+                  <div>
+                    <label className="block text-[10px] text-slate-400 mb-1">1x ID Price (₹)</label>
+                    <input
+                      type="number"
+                      value={editingTwitter1xPrice}
+                      onChange={(e) => setEditingTwitter1xPrice(e.target.value)}
+                      className="w-full px-2.5 py-1.5 bg-black/60 border border-white/10 focus:border-sky-400 rounded text-white focus:outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[10px] text-slate-400 mb-1">3x Pack Price (₹)</label>
+                    <input
+                      type="number"
+                      value={editingTwitter3xPrice}
+                      onChange={(e) => setEditingTwitter3xPrice(e.target.value)}
+                      className="w-full px-2.5 py-1.5 bg-black/60 border border-white/10 focus:border-sky-400 rounded text-white focus:outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[10px] text-slate-400 mb-1">5x Pack Price (₹)</label>
+                    <input
+                      type="number"
+                      value={editingTwitter5xPrice}
+                      onChange={(e) => setEditingTwitter5xPrice(e.target.value)}
+                      className="w-full px-2.5 py-1.5 bg-black/60 border border-white/10 focus:border-sky-400 rounded text-white focus:outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[10px] text-slate-400 mb-1">10x Bulk Price (₹)</label>
+                    <input
+                      type="number"
+                      value={editingTwitter10xPrice}
+                      onChange={(e) => setEditingTwitter10xPrice(e.target.value)}
+                      className="w-full px-2.5 py-1.5 bg-black/60 border border-white/10 focus:border-sky-400 rounded text-white focus:outline-none"
+                    />
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* 4. Gold ID Creation Card */}
+            {(activeStockTab === "all" || activeStockTab === "gold_id") && (
+              <div className="p-4 rounded-xl border border-amber-500/30 bg-black/40 space-y-3 font-mono text-xs">
+                <div className="flex items-center justify-between border-b border-white/10 pb-2">
+                  <span className="font-bold text-amber-400 flex items-center gap-1.5">
+                    <Crown className="w-4 h-4" />
+                    Gold ID &amp; Profile
+                  </span>
+                  <span className="text-[10px] text-slate-400">Custom Crafted</span>
+                </div>
+                <div>
+                  <label className="block text-[11px] uppercase text-amber-400 mb-1">
+                    Available Crafting Slots
+                  </label>
+                  <input
+                    type="number"
+                    value={editingGoldStock}
+                    onChange={(e) => setEditingGoldStock(e.target.value)}
+                    className="w-full px-3 py-2 bg-black/60 border border-amber-500/30 focus:border-amber-400 rounded text-white focus:outline-none"
+                    placeholder="15"
+                  />
+                </div>
+                <div className="grid grid-cols-1 gap-2">
+                  <div>
+                    <label className="block text-[10px] text-slate-400 mb-1">Custom Stylized ID (₹)</label>
+                    <input
+                      type="number"
+                      value={editingGoldCustomPrice}
+                      onChange={(e) => setEditingGoldCustomPrice(e.target.value)}
+                      className="w-full px-2.5 py-1.5 bg-black/60 border border-white/10 focus:border-amber-400 rounded text-white focus:outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[10px] text-slate-400 mb-1">Gold ID + 10K Pop Combo (₹)</label>
+                    <input
+                      type="number"
+                      value={editingGoldComboPrice}
+                      onChange={(e) => setEditingGoldComboPrice(e.target.value)}
+                      className="w-full px-2.5 py-1.5 bg-black/60 border border-white/10 focus:border-amber-400 rounded text-white focus:outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[10px] text-slate-400 mb-1">Squad Batch (3 IDs) (₹)</label>
+                    <input
+                      type="number"
+                      value={editingGoldSquadPrice}
+                      onChange={(e) => setEditingGoldSquadPrice(e.target.value)}
+                      className="w-full px-2.5 py-1.5 bg-black/60 border border-white/10 focus:border-amber-400 rounded text-white focus:outline-none"
+                    />
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* 5. BGMI UC Direct Top-Up Card */}
+            {(activeStockTab === "all" || activeStockTab === "bgmi_uc") && (
+              <div className="p-4 rounded-xl border border-purple-500/30 bg-black/40 space-y-3 font-mono text-xs">
+                <div className="flex items-center justify-between border-b border-white/10 pb-2">
+                  <span className="font-bold text-purple-400 flex items-center gap-1.5">
+                    <Diamond className="w-4 h-4" />
+                    BGMI UC Direct Top-Up
+                  </span>
+                  <span className="text-[10px] text-slate-400">UID Top-Up</span>
+                </div>
+                <div>
+                  <label className="block text-[11px] uppercase text-purple-400 mb-1">
+                    Available UC Stock Units
+                  </label>
+                  <input
+                    type="number"
+                    value={editingUcStock}
+                    onChange={(e) => setEditingUcStock(e.target.value)}
+                    className="w-full px-3 py-2 bg-black/60 border border-purple-500/30 focus:border-purple-400 rounded text-white focus:outline-none"
+                    placeholder="500"
+                  />
+                </div>
+                <div className="grid grid-cols-2 gap-2">
+                  <div>
+                    <label className="block text-[10px] text-slate-400 mb-1">60 UC (₹)</label>
+                    <input
+                      type="number"
+                      value={editingUc60Price}
+                      onChange={(e) => setEditingUc60Price(e.target.value)}
+                      className="w-full px-2.5 py-1.5 bg-black/60 border border-white/10 focus:border-purple-400 rounded text-white focus:outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[10px] text-slate-400 mb-1">385 UC (₹)</label>
+                    <input
+                      type="number"
+                      value={editingUc385Price}
+                      onChange={(e) => setEditingUc385Price(e.target.value)}
+                      className="w-full px-2.5 py-1.5 bg-black/60 border border-white/10 focus:border-purple-400 rounded text-white focus:outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[10px] text-slate-400 mb-1">720 UC (₹)</label>
+                    <input
+                      type="number"
+                      value={editingUc720Price}
+                      onChange={(e) => setEditingUc720Price(e.target.value)}
+                      className="w-full px-2.5 py-1.5 bg-black/60 border border-white/10 focus:border-purple-400 rounded text-white focus:outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[10px] text-slate-400 mb-1">1,800 UC (₹)</label>
+                    <input
+                      type="number"
+                      value={editingUc1800Price}
+                      onChange={(e) => setEditingUc1800Price(e.target.value)}
+                      className="w-full px-2.5 py-1.5 bg-black/60 border border-white/10 focus:border-purple-400 rounded text-white focus:outline-none"
+                    />
+                  </div>
+                  <div className="col-span-2">
+                    <label className="block text-[10px] text-slate-400 mb-1">3,850 UC (₹)</label>
+                    <input
+                      type="number"
+                      value={editingUc3850Price}
+                      onChange={(e) => setEditingUc3850Price(e.target.value)}
+                      className="w-full px-2.5 py-1.5 bg-black/60 border border-white/10 focus:border-purple-400 rounded text-white focus:outline-none"
+                    />
+                  </div>
+                </div>
+              </div>
+            )}
           </div>
 
-          <div>
-            <label className="block text-[11px] font-mono uppercase text-slate-400 mb-1">
-              Pop Rate / 1K (₹)
-            </label>
-            <input
-              type="number"
-              step="0.01"
-              value={editingRate}
-              onChange={(e) => setEditingRate(e.target.value)}
-              className="w-full px-3 py-2 bg-black/50 border border-white/10 rounded font-mono text-xs text-white focus:outline-none focus:border-[#00FF88]"
-            />
-          </div>
+          <div className="flex flex-col sm:flex-row items-center justify-between gap-4 pt-4 border-t border-white/10">
+            <div className="text-xs font-mono text-slate-400">
+              {configSuccessMsg ? (
+                <span className="text-[#00FF88] flex items-center gap-1.5 font-bold">
+                  <Check className="w-4 h-4" />
+                  {configSuccessMsg}
+                </span>
+              ) : (
+                <span>Click save to instantly update pricing &amp; stocks on the live store.</span>
+              )}
+            </div>
 
-          <div>
-            <label className="block text-[11px] font-mono uppercase text-cyan-400 mb-1">
-              Level 1 IDs Count
-            </label>
-            <input
-              type="number"
-              value={editingBgmiStock}
-              onChange={(e) => setEditingBgmiStock(e.target.value)}
-              className="w-full px-3 py-2 bg-black/50 border border-cyan-500/30 rounded font-mono text-xs text-white focus:outline-none focus:border-cyan-400"
-            />
-          </div>
-
-          <div>
-            <label className="block text-[11px] font-mono uppercase text-sky-400 mb-1">
-              Twitter Stock Count
-            </label>
-            <input
-              type="number"
-              value={editingTwitterStock}
-              onChange={(e) => setEditingTwitterStock(e.target.value)}
-              className="w-full px-3 py-2 bg-black/50 border border-sky-500/30 rounded font-mono text-xs text-white focus:outline-none focus:border-sky-400"
-            />
-          </div>
-
-          <div className="col-span-2 sm:col-span-1">
             <button
               type="submit"
               disabled={savingConfig}
-              className="w-full py-2.5 bg-[#00FF88] hover:bg-[#00FF88]/90 text-black font-mono font-bold text-xs clip-corner-sm flex items-center justify-center gap-1.5 glow-green-sm transition-all"
+              className="w-full sm:w-auto px-6 py-3 bg-[#00FF88] hover:bg-[#00FF88]/90 text-black font-mono font-bold text-xs clip-corner-sm flex items-center justify-center gap-2 glow-green-sm transition-all"
             >
-              <Save className="w-3.5 h-3.5" />
-              <span>{savingConfig ? "SAVING..." : "SAVE INVENTORY"}</span>
+              <Save className="w-4 h-4" />
+              <span>{savingConfig ? "SAVING CHANGES..." : "SAVE ALL INVENTORY & RATES"}</span>
             </button>
           </div>
         </form>
-
-        {configSuccessMsg && (
-          <div className="mt-3 text-xs font-mono text-[#00FF88] flex items-center gap-1">
-            <Check className="w-3.5 h-3.5" />
-            <span>{configSuccessMsg}</span>
-          </div>
-        )}
       </div>
 
       {/* Orders Management Table Card */}

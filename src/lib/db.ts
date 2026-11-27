@@ -25,8 +25,39 @@ const DEFAULT_DB: DatabaseSchema = {
     availableStockK: 91380,
     defaultRatePerK: 50,
     isOrdersOpen: true,
+
+    // Level 1 IDs
     bgmiLevel1Stock: 48,
+    bgmi1xPrice: 49,
+    bgmi3xPrice: 129,
+    bgmi5xPrice: 199,
+    bgmi10xPrice: 349,
+    isBgmiIdOpen: true,
+
+    // Twitter IDs
     twitterFreshStock: 120,
+    twitter1xPrice: 35,
+    twitter3xPrice: 99,
+    twitter5xPrice: 159,
+    twitter10xPrice: 299,
+    isTwitterIdOpen: true,
+
+    // Gold IDs
+    goldIdStock: 15,
+    goldCustomPrice: 199,
+    goldComboPrice: 449,
+    goldSquadPrice: 549,
+    isGoldIdOpen: true,
+
+    // BGMI UC
+    bgmiUcStock: 500,
+    uc60Price: 75,
+    uc385Price: 380,
+    uc720Price: 749,
+    uc1800Price: 1850,
+    uc3850Price: 3799,
+    isBgmiUcOpen: true,
+
     upiId: "deepaktraderspvtltd@slc",
     upiPayeeName: "DEEPAK TRADERS PVT LTD",
     telegramHandle: "sketchx22",

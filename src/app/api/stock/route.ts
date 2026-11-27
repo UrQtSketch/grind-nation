@@ -7,16 +7,7 @@ export async function GET() {
     const config = await getStockConfig();
     return NextResponse.json({
       stock: config.availableStockK,
-      availableStockK: config.availableStockK,
-      defaultRatePerK: config.defaultRatePerK,
-      isOrdersOpen: config.isOrdersOpen,
-      bgmiLevel1Stock: config.bgmiLevel1Stock ?? 48,
-      twitterFreshStock: config.twitterFreshStock ?? 120,
-      upiId: config.upiId,
-      upiPayeeName: config.upiPayeeName,
-      telegramHandle: config.telegramHandle,
-      whatsappNumber: config.whatsappNumber,
-      contactEmail: config.contactEmail,
+      ...config,
     });
   } catch (error) {
     console.error("Error fetching stock:", error);
