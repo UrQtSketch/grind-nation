@@ -72,17 +72,25 @@ let cachedClient: MongoClient | null = null;
 let cachedDb: Db | null = null;
 
 async function getMongoDb(): Promise<Db | null> {
-  const uri = process.env.MONGODB_URI;
+  let uri = process.env.MONGODB_URI;
   if (!uri) return null;
+
+  // Auto-sanitize if user pasted <db_username> literally
+  if (uri.includes("<db_username>")) {
+    uri = uri.replace("<db_username>", "sketchfallinlove_db_user");
+  }
 
   if (cachedDb) return cachedDb;
 
   try {
     if (!cachedClient) {
-      cachedClient = new MongoClient(uri);
+      cachedClient = new MongoClient(uri, {
+        serverSelectionTimeoutMS: 5000,
+        connectTimeoutMS: 5000,
+      });
       await cachedClient.connect();
     }
-    cachedDb = cachedClient.db();
+    cachedDb = cachedClient.db("grindnation");
 
     // Seed default stock if empty
     const stockCount = await cachedDb.collection("stock").countDocuments();
