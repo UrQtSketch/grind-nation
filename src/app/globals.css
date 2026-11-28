@@ -146,3 +146,33 @@
   box-shadow: 0 0 25px rgba(0, 255, 136, 0.15), 0 0 50px rgba(6, 182, 212, 0.08);
   border-color: rgba(0, 255, 136, 0.4);
 }
+
+/* Holographic Cyber Radar Animations */
+@keyframes radar-sweep {
+  0% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
+.animate-radar-sweep {
+  animation: radar-sweep 3.5s linear infinite;
+  transform-origin: center;
+}
+
+@keyframes eq-bounce {
+  0%, 100% {
+    transform: scaleY(0.2);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+.animate-eq-bar {
+  animation: eq-bounce 1.2s ease-in-out infinite;
+  transform-origin: bottom;
+}
+

@@ -23,6 +23,7 @@ import {
 
 import { StockConfig } from "@/lib/types";
 import CustomerReviews from "@/components/CustomerReviews";
+import LiveCyberRadar from "@/components/LiveCyberRadar";
 
 interface StockData extends Partial<StockConfig> {
   availableStockK: number;
@@ -168,61 +169,8 @@ export default function HomePage() {
             </p>
           </div>
 
-          {/* Live Multi-Asset Stock Display Card */}
-          <div className="cyber-card p-6 rounded-xl border border-[#00FF88]/20 bg-[#0F1420]/90 relative overflow-hidden group">
-            {/* Corner Deco */}
-            <div className="absolute top-0 right-0 w-8 h-8 border-t-2 border-r-2 border-[#00FF88]/60" />
-            <div className="absolute -right-12 -bottom-12 w-32 h-32 bg-[#00FF88]/10 rounded-full blur-2xl group-hover:bg-[#00FF88]/20 transition-all" />
-
-            <div className="flex items-center justify-between mb-4 border-b border-white/5 pb-3">
-              <span className="text-xs uppercase font-mono tracking-widest text-slate-300 flex items-center gap-2 font-bold">
-                <Activity className="w-4 h-4 text-[#00FF88]" />
-                LIVE INVENTORY &amp; PRICING RADAR
-              </span>
-              <div className="flex items-center gap-1.5 text-[11px] font-mono">
-                <span className={`w-2 h-2 rounded-full ${stockData.isOrdersOpen ? "bg-[#00FF88] animate-pulse" : "bg-red-500"}`} />
-                <span className={stockData.isOrdersOpen ? "text-[#00FF88] font-bold" : "text-red-400 font-bold"}>
-                  {stockData.isOrdersOpen ? "ONLINE (DISPATCHING)" : "PAUSED"}
-                </span>
-              </div>
-            </div>
-
-            {/* 3 Real-time Inventory counters */}
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-              <div className="bg-black/40 p-3 rounded-lg border border-white/5">
-                <span className="text-[10px] font-mono uppercase text-slate-400 block">Popularity Reserve</span>
-                <div className="flex items-baseline gap-1 mt-1">
-                  <span className="text-2xl font-mono font-black text-white">
-                    {loading ? "---" : stockData.availableStockK.toLocaleString()}
-                  </span>
-                  <span className="text-sm font-mono font-bold text-[#00FF88]">K</span>
-                </div>
-                <span className="text-[10px] font-mono text-[#00FF88]">₹{stockData.defaultRatePerK} / 1K</span>
-              </div>
-
-              <div className="bg-black/40 p-3 rounded-lg border border-white/5">
-                <span className="text-[10px] font-mono uppercase text-slate-400 block">Level 1 IDs</span>
-                <div className="flex items-baseline gap-1 mt-1">
-                  <span className="text-2xl font-mono font-black text-white">
-                    {loading ? "---" : (stockData.bgmiLevel1Stock ?? 500)}+
-                  </span>
-                  <span className="text-sm font-mono font-bold text-cyan-400">Ready</span>
-                </div>
-                <span className="text-[10px] font-mono text-cyan-400">₹{stockData.bgmiIdRate ?? 6} / ID</span>
-              </div>
-
-              <div className="bg-black/40 p-3 rounded-lg border border-white/5">
-                <span className="text-[10px] font-mono uppercase text-slate-400 block">Twitter Accounts</span>
-                <div className="flex items-baseline gap-1 mt-1">
-                  <span className="text-2xl font-mono font-black text-white">
-                    {loading ? "---" : (stockData.twitterFreshStock ?? 500)}+
-                  </span>
-                  <span className="text-sm font-mono font-bold text-sky-400">Ready</span>
-                </div>
-                <span className="text-[10px] font-mono text-sky-400">₹{stockData.twitterIdRate ?? 6} / ID</span>
-              </div>
-            </div>
-          </div>
+          {/* Live Cyber Radar & Holographic Dispatch Telemetry Animation */}
+          <LiveCyberRadar isOrdersOpen={stockData.isOrdersOpen} />
 
           {/* Action Buttons */}
           <div className="flex flex-wrap items-center gap-4 pt-1">
