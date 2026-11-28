@@ -141,51 +141,54 @@ export default function HomePage() {
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 pb-20">
       {/* ================= HERO SECTION ================= */}
-      <div className="max-w-4xl mx-auto flex flex-col items-center text-center gap-6">
-        {/* Status Badge */}
-        <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-[#00FF88]/10 border border-[#00FF88]/30 text-[#00FF88] text-xs font-mono font-semibold tracking-wide">
-          <span className="w-2 h-2 rounded-full bg-[#00FF88] animate-ping" />
-          <span className="w-1.5 h-1.5 rounded-full bg-[#00FF88] -ml-2.5" />
-          ALL GAMING SERVICES LIVE &bull; 24/7 INSTANT DISPATCH
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
+        {/* Left Column: Hero Text & Action Buttons */}
+        <div className="lg:col-span-6 flex flex-col gap-6 text-left items-start">
+          {/* Status Badge */}
+          <div className="inline-flex items-center gap-2 self-start px-3.5 py-1 rounded-full bg-[#00FF88]/10 border border-[#00FF88]/30 text-[#00FF88] text-xs font-mono font-semibold tracking-wide">
+            <span className="w-2 h-2 rounded-full bg-[#00FF88] animate-ping" />
+            <span className="w-1.5 h-1.5 rounded-full bg-[#00FF88] -ml-2.5" />
+            ALL GAMING SERVICES LIVE &bull; 24/7 INSTANT DISPATCH
+          </div>
+
+          {/* Heading */}
+          <div className="flex flex-col gap-2">
+            <h1 className="text-3xl sm:text-4xl lg:text-5xl xl:text-6xl font-black tracking-tight text-white uppercase font-mono leading-none">
+              ESPORTS ASSETS &amp; POPULARITY <br />
+              <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#00FF88] via-cyan-400 to-[#A855F7]">
+                AT SCALE
+              </span>
+            </h1>
+            <p className="text-slate-400 text-sm sm:text-base max-w-xl font-normal leading-relaxed mt-2">
+              India&apos;s premier competitive gaming store. Instant BGMI Popularity, Fresh Level 1 Scrim Accounts, 
+              and clean Twitter link IDs @ ₹6/ID with zero phone lock. Zero ban risk, verified stock, and 24/7 execution.
+            </p>
+          </div>
+
+          {/* Action Buttons */}
+          <div className="flex flex-wrap items-center gap-4 pt-1">
+            <Link
+              href="/order"
+              className="px-8 py-3.5 bg-[#00FF88] hover:bg-[#00FF88]/90 text-black font-mono font-bold tracking-wider text-sm clip-corner flex items-center gap-3 transition-all glow-green hover:translate-x-1"
+            >
+              <ShoppingBag className="w-4 h-4 stroke-[2.5]" />
+              <span>EXPLORE ALL SERVICES &bull; ORDER</span>
+              <ArrowRight className="w-4 h-4 stroke-[3]" />
+            </Link>
+
+            <Link
+              href="/track"
+              className="px-6 py-3.5 border border-white/15 hover:border-[#00FF88]/40 bg-white/[0.03] text-white hover:text-[#00FF88] font-mono text-sm rounded transition-all flex items-center gap-2"
+            >
+              <Activity className="w-4 h-4 text-[#00FF88]" />
+              <span>Track Existing Order</span>
+            </Link>
+          </div>
         </div>
 
-        {/* Heading */}
-        <div className="flex flex-col gap-2">
-          <h1 className="text-4xl sm:text-5xl lg:text-6xl font-black tracking-tight text-white uppercase font-mono leading-none">
-            ESPORTS ASSETS &amp; POPULARITY <br />
-            <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#00FF88] via-cyan-400 to-[#A855F7]">
-              AT SCALE
-            </span>
-          </h1>
-          <p className="text-slate-400 text-sm sm:text-base max-w-2xl font-normal leading-relaxed mt-2 mx-auto">
-            India&apos;s premier competitive gaming store. Instant BGMI Popularity, Fresh Level 1 Scrim Accounts, 
-            and clean Twitter link IDs @ ₹6/ID with zero phone lock. Zero ban risk, verified stock, and 24/7 execution.
-          </p>
-        </div>
-
-        {/* Live Cyber Radar & Holographic Dispatch Telemetry Animation */}
-        <div className="w-full text-left">
+        {/* Right Column: Live Holographic Cyber Radar Animation */}
+        <div className="lg:col-span-6 w-full">
           <LiveCyberRadar isOrdersOpen={stockData.isOrdersOpen} />
-        </div>
-
-        {/* Action Buttons */}
-        <div className="flex flex-wrap items-center justify-center gap-4 pt-1">
-          <Link
-            href="/order"
-            className="px-8 py-3.5 bg-[#00FF88] hover:bg-[#00FF88]/90 text-black font-mono font-bold tracking-wider text-sm clip-corner flex items-center gap-3 transition-all glow-green hover:translate-x-1"
-          >
-            <ShoppingBag className="w-4 h-4 stroke-[2.5]" />
-            <span>EXPLORE ALL SERVICES &bull; ORDER</span>
-            <ArrowRight className="w-4 h-4 stroke-[3]" />
-          </Link>
-
-          <Link
-            href="/track"
-            className="px-6 py-3.5 border border-white/15 hover:border-[#00FF88]/40 bg-white/[0.03] text-white hover:text-[#00FF88] font-mono text-sm rounded transition-all flex items-center gap-2"
-          >
-            <Activity className="w-4 h-4 text-[#00FF88]" />
-            <span>Track Existing Order</span>
-          </Link>
         </div>
       </div>
 

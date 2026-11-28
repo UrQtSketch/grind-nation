@@ -53,17 +53,17 @@ export default function LiveCyberRadar({ isOrdersOpen = true }: { isOrdersOpen?:
       {/* Top Header Strip */}
       <div className="flex items-center justify-between mb-4 border-b border-white/10 pb-3 font-mono">
         <div className="flex items-center gap-2">
-          <div className="w-2.5 h-2.5 rounded-full bg-[#00FF88] animate-ping" />
-          <span className="text-xs uppercase tracking-widest text-white font-bold flex items-center gap-2">
-            <Radio className="w-4 h-4 text-[#00FF88] animate-pulse" />
-            LIVE DISPATCH RADAR &amp; QUANTUM QUEUE
+          <div className="w-2 h-2 rounded-full bg-[#00FF88] animate-ping" />
+          <span className="text-[11px] sm:text-xs uppercase tracking-widest text-white font-bold flex items-center gap-1.5">
+            <Radio className="w-3.5 h-3.5 text-[#00FF88] animate-pulse" />
+            LIVE DISPATCH RADAR
           </span>
         </div>
 
-        <div className="flex items-center gap-3 text-[11px]">
+        <div className="flex items-center gap-2 text-[10px] sm:text-[11px]">
           <span className="hidden sm:inline-flex items-center gap-1.5 px-2 py-0.5 rounded bg-black/50 border border-white/10 text-slate-400">
             <Cpu className="w-3 h-3 text-[#00FF88]" />
-            <span>PING: 12ms</span>
+            <span>12ms</span>
           </span>
           <div className="flex items-center gap-1.5">
             <span className={`w-2 h-2 rounded-full ${isOrdersOpen ? "bg-[#00FF88] animate-pulse" : "bg-red-500"}`} />
@@ -75,9 +75,9 @@ export default function LiveCyberRadar({ isOrdersOpen = true }: { isOrdersOpen?:
       </div>
 
       {/* Main Interactive Holographic Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-12 gap-5 items-center">
-        {/* Left Column: Holographic Sonar / Circular Radar Sweep (5 cols on md) */}
-        <div className="md:col-span-5 flex flex-col items-center justify-center p-3 sm:p-4 rounded-xl bg-black/60 border border-white/10 relative overflow-hidden">
+      <div className="grid grid-cols-1 sm:grid-cols-12 gap-4 items-center">
+        {/* Left Column: Holographic Sonar / Circular Radar Sweep (5 cols on sm) */}
+        <div className="sm:col-span-5 flex flex-col items-center justify-center p-3 rounded-xl bg-black/60 border border-white/10 relative overflow-hidden">
           {/* Subtle Cyber Grid in Radar */}
           <div className="absolute inset-0 cyber-grid opacity-30" />
 
@@ -140,8 +140,8 @@ export default function LiveCyberRadar({ isOrdersOpen = true }: { isOrdersOpen?:
           </div>
         </div>
 
-        {/* Right Column: Live Streaming Terminal Logs & Audio Visualizer (7 cols on md) */}
-        <div className="md:col-span-7 flex flex-col justify-between space-y-4 font-mono">
+        {/* Right Column: Live Streaming Terminal Logs & Audio Visualizer (7 cols on sm) */}
+        <div className="sm:col-span-7 flex flex-col justify-between space-y-3 font-mono">
           {/* Active Dispatch Terminal Screen */}
           <div className="p-3.5 rounded-xl bg-black/60 border border-white/10 relative overflow-hidden">
             <div className="flex items-center justify-between text-[10px] text-slate-500 uppercase border-b border-white/10 pb-1.5 mb-2.5">
