@@ -373,7 +373,7 @@ function OrderFlow() {
       <div className="flex items-center justify-between relative">
         <div className="absolute left-6 right-6 top-1/2 -translate-y-1/2 h-[2px] bg-white/10 z-0" />
         <div
-          className="absolute left-6 top-1/2 -translate-y-1/2 h-[2px] bg-[#00FF88] transition-all duration-300 z-0"
+          className="absolute left-6 top-1/2 -translate-y-1/2 h-[2px] bg-gradient-to-r from-amber-400 via-cyan-400 to-[#8B5CF6] transition-all duration-300 z-0"
           style={{
             width: step <= 1 ? "0%" : step === 2 ? "50%" : "100%",
           }}
@@ -383,7 +383,7 @@ function OrderFlow() {
           <div
             className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold transition-all ${
               step >= 1
-                ? "bg-[#00FF88] text-black glow-green-sm"
+                ? "bg-gradient-to-r from-amber-400 to-cyan-400 text-black shadow-[0_0_15px_rgba(0,240,255,0.4)]"
                 : "bg-[#131823] text-slate-500 border border-white/10"
             }`}
           >
@@ -391,7 +391,7 @@ function OrderFlow() {
           </div>
           <span
             className={`text-[11px] uppercase tracking-wider ${
-              step === 1 ? "text-[#00FF88] font-bold" : "text-slate-400"
+              step === 1 ? "text-cyan-300 font-bold" : "text-slate-400"
             }`}
           >
             Service &amp; Details
@@ -402,7 +402,7 @@ function OrderFlow() {
           <div
             className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold transition-all ${
               step >= 2
-                ? "bg-[#00FF88] text-black glow-green-sm"
+                ? "bg-gradient-to-r from-cyan-400 to-[#8B5CF6] text-black shadow-[0_0_15px_rgba(139,92,246,0.4)]"
                 : "bg-[#131823] text-slate-500 border border-white/10"
             }`}
           >
@@ -410,7 +410,7 @@ function OrderFlow() {
           </div>
           <span
             className={`text-[11px] uppercase tracking-wider ${
-              step === 2 ? "text-[#00FF88] font-bold" : "text-slate-400"
+              step === 2 ? "text-[#8B5CF6] font-bold" : "text-slate-400"
             }`}
           >
             Scan &amp; Pay
@@ -421,7 +421,7 @@ function OrderFlow() {
           <div
             className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold transition-all ${
               step === 3
-                ? "bg-[#00FF88] text-black glow-green-sm"
+                ? "bg-gradient-to-r from-[#8B5CF6] to-[#FF007A] text-white shadow-[0_0_15px_rgba(255,0,122,0.4)]"
                 : "bg-[#131823] text-slate-500 border border-white/10"
             }`}
           >
@@ -429,7 +429,7 @@ function OrderFlow() {
           </div>
           <span
             className={`text-[11px] uppercase tracking-wider ${
-              step === 3 ? "text-[#00FF88] font-bold" : "text-slate-400"
+              step === 3 ? "text-[#FF007A] font-bold" : "text-slate-400"
             }`}
           >
             Done
@@ -624,11 +624,11 @@ function OrderFlow() {
                 onClick={() => setServiceType("popularity")}
                 className={`p-3 rounded-xl border flex flex-col items-center justify-center gap-1.5 transition-all text-center ${
                   serviceType === "popularity"
-                    ? "bg-[#00FF88]/15 border-[#00FF88] text-[#00FF88] glow-green-sm font-bold"
+                    ? "bg-amber-500/15 border-amber-400 text-amber-300 glow-amber font-bold"
                     : "bg-black/30 border-white/5 text-slate-400 hover:text-white hover:border-white/20"
                 }`}
               >
-                <Zap className="w-4 h-4" />
+                <Zap className="w-4 h-4 text-amber-400" />
                 <span className="font-bold text-[11px] leading-tight">Popularity</span>
               </button>
 
@@ -638,11 +638,11 @@ function OrderFlow() {
                 onClick={() => setServiceType("bgmi_id")}
                 className={`p-3 rounded-xl border flex flex-col items-center justify-center gap-1.5 transition-all text-center ${
                   serviceType === "bgmi_id"
-                    ? "bg-cyan-500/15 border-cyan-400 text-cyan-400 glow-green-sm font-bold"
+                    ? "bg-cyan-500/15 border-cyan-400 text-cyan-300 glow-cyan font-bold"
                     : "bg-black/30 border-white/5 text-slate-400 hover:text-white hover:border-white/20"
                 }`}
               >
-                <Gamepad2 className="w-4 h-4" />
+                <Gamepad2 className="w-4 h-4 text-cyan-400" />
                 <span className="font-bold text-[11px] leading-tight">Level 1 IDs (₹{bgmiRatePerId}/ID)</span>
               </button>
 
@@ -652,11 +652,11 @@ function OrderFlow() {
                 onClick={() => setServiceType("twitter_id")}
                 className={`p-3 rounded-xl border flex flex-col items-center justify-center gap-1.5 transition-all text-center ${
                   serviceType === "twitter_id"
-                    ? "bg-sky-500/15 border-sky-400 text-sky-400 glow-green-sm font-bold"
+                    ? "bg-purple-500/15 border-purple-400 text-purple-300 glow-purple font-bold"
                     : "bg-black/30 border-white/5 text-slate-400 hover:text-white hover:border-white/20"
                 }`}
               >
-                <Send className="w-4 h-4" />
+                <Send className="w-4 h-4 text-purple-400" />
                 <span className="font-bold text-[11px] leading-tight">Twitter IDs (₹{twitterRatePerId}/ID)</span>
               </button>
             </div>
@@ -951,10 +951,10 @@ function OrderFlow() {
                 </div>
               )}
 
-              {/* Total Banner */}
-              <div className="p-4 rounded-xl bg-gradient-to-r from-[#00FF88]/10 via-[#00FF88]/05 to-transparent border border-[#00FF88]/30 flex items-center justify-between">
+              {/* Total Banner with High-Tech Spectrum Styling */}
+              <div className="p-4 rounded-xl bg-gradient-to-r from-amber-500/10 via-[#8B5CF6]/10 to-cyan-500/10 border border-cyan-500/30 flex items-center justify-between">
                 <div>
-                  <span className="text-[11px] font-mono uppercase tracking-wider text-slate-400 block font-bold">
+                  <span className="text-[11px] font-mono uppercase tracking-wider text-slate-300 block font-bold">
                     Calculated Total
                   </span>
                   <span className="text-xs font-mono text-slate-300">
@@ -964,7 +964,7 @@ function OrderFlow() {
                   </span>
                 </div>
                 <div className="text-right">
-                  <span className="text-2xl sm:text-3xl font-mono font-black text-[#00FF88]">
+                  <span className="text-2xl sm:text-3xl font-mono font-black text-transparent bg-clip-text bg-gradient-to-r from-amber-400 via-cyan-300 to-[#A855F7]">
                     ₹{calculatedTotalPrice.toFixed(2)}
                   </span>
                 </div>
@@ -974,11 +974,11 @@ function OrderFlow() {
               <button
                 type="submit"
                 disabled={submitting}
-                className="w-full py-3.5 bg-[#00FF88] hover:bg-[#00FF88]/90 disabled:opacity-50 text-black font-mono font-bold tracking-wider text-sm clip-corner transition-all glow-green flex items-center justify-center gap-2 mt-4"
+                className="w-full py-3.5 bg-gradient-to-r from-[#FF007A] via-[#8B5CF6] to-[#00F0FF] hover:opacity-95 disabled:opacity-50 text-white font-mono font-black tracking-wider text-sm clip-corner transition-all shadow-[0_0_25px_rgba(139,92,246,0.35)] hover:shadow-[0_0_35px_rgba(0,240,255,0.45)] flex items-center justify-center gap-2 mt-4"
               >
                 {submitting ? (
                   <>
-                    <span className="w-4 h-4 border-2 border-black border-t-transparent rounded-full animate-spin" />
+                    <span className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
                     <span>INITIALIZING ORDER...</span>
                   </>
                 ) : (
@@ -995,17 +995,17 @@ function OrderFlow() {
 
       {/* ================= STEP 2: PAYMENT & QR SCREEN (MANDATORY UTR & SCREENSHOT) ================= */}
       {step === 2 && createdOrder && (
-        <div className="max-w-2xl mx-auto cyber-card p-6 sm:p-8 rounded-2xl border border-[#00FF88]/30 bg-[#0F1420]/95 space-y-6">
+        <div className="max-w-2xl mx-auto cyber-card p-6 sm:p-8 rounded-2xl border border-[#8B5CF6]/30 bg-[#0F1420]/95 space-y-6">
           <div className="text-center">
-            <span className="text-xs font-mono uppercase tracking-widest text-[#00FF88] flex items-center justify-center gap-1.5 mb-1">
-              <QrCode className="w-4 h-4" />
+            <span className="text-xs font-mono uppercase tracking-widest text-[#00F0FF] flex items-center justify-center gap-1.5 mb-1 font-bold">
+              <QrCode className="w-4 h-4 text-[#00F0FF]" />
               STEP 2: SCAN &amp; PAY VIA UPI
             </span>
             <h2 className="text-2xl sm:text-3xl font-mono font-black text-white tracking-wider">
               SCAN TO COMPLETE PAYMENT
             </h2>
             <p className="text-slate-400 text-xs font-mono max-w-md mx-auto mt-1">
-              Order registered as <span className="text-[#00FF88] font-bold">{createdOrder.id}</span>. 
+              Order registered as <span className="text-[#00F0FF] font-bold">{createdOrder.id}</span>. 
               Scan the QR code below, then enter your UTR and attach your screenshot.
             </p>
           </div>
@@ -1018,11 +1018,11 @@ function OrderFlow() {
             </div>
             <div>
               <span className="text-slate-500 block text-[10px] uppercase">Recipient / UID</span>
-              <span className="text-[#00FF88] font-bold truncate block">{createdOrder.deliveryContact || createdOrder.uid}</span>
+              <span className="text-[#00F0FF] font-bold truncate block">{createdOrder.deliveryContact || createdOrder.uid}</span>
             </div>
             <div className="col-span-2 sm:col-span-1">
               <span className="text-slate-500 block text-[10px] uppercase">Payable Amount</span>
-              <span className="text-xl sm:text-2xl font-black text-[#00FF88] -mt-1 block">
+              <span className="text-xl sm:text-2xl font-black text-transparent bg-clip-text bg-gradient-to-r from-amber-400 via-cyan-300 to-[#A855F7] -mt-1 block">
                 ₹{createdOrder.totalPrice.toFixed(2)}
               </span>
             </div>
@@ -1184,11 +1184,11 @@ function OrderFlow() {
               <button
                 type="submit"
                 disabled={submitting}
-                className="flex-1 w-full py-3.5 bg-[#00FF88] hover:bg-[#00FF88]/90 disabled:opacity-50 text-black font-mono font-black tracking-wider text-sm clip-corner transition-all glow-green flex items-center justify-center gap-2"
+                className="flex-1 w-full py-3.5 bg-gradient-to-r from-[#FF007A] via-[#8B5CF6] to-[#00F0FF] hover:opacity-95 disabled:opacity-50 text-white font-mono font-black tracking-wider text-sm clip-corner transition-all shadow-[0_0_25px_rgba(139,92,246,0.35)] hover:shadow-[0_0_35px_rgba(0,240,255,0.45)] flex items-center justify-center gap-2"
               >
                 {submitting ? (
                   <>
-                    <span className="w-4 h-4 border-2 border-black border-t-transparent rounded-full animate-spin" />
+                    <span className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
                     <span>VERIFYING &amp; SUBMITTING...</span>
                   </>
                 ) : (
@@ -1205,8 +1205,8 @@ function OrderFlow() {
 
       {/* ================= STEP 3: ORDER CONFIRMED SCREEN ================= */}
       {step === 3 && createdOrder && (
-        <div className="max-w-xl mx-auto cyber-card p-8 rounded-2xl border border-[#00FF88]/40 bg-[#0F1420]/95 text-center relative overflow-hidden">
-          <div className="w-16 h-16 rounded-full bg-[#00FF88]/10 border border-[#00FF88]/40 flex items-center justify-center text-[#00FF88] mx-auto mb-4 glow-green-sm">
+        <div className="max-w-xl mx-auto cyber-card p-8 rounded-2xl border border-cyan-400/40 bg-[#0F1420]/95 text-center relative overflow-hidden">
+          <div className="w-16 h-16 rounded-full bg-gradient-to-br from-cyan-500/20 to-purple-500/20 border border-cyan-400 flex items-center justify-center text-cyan-300 mx-auto mb-4 glow-cyan">
             <CheckCircle2 className="w-8 h-8" />
           </div>
 
@@ -1221,7 +1221,7 @@ function OrderFlow() {
             <span className="text-[10px] text-slate-400 block uppercase tracking-widest">
               Tracking Order Reference
             </span>
-            <span className="text-3xl font-black text-[#00FF88]">
+            <span className="text-3xl font-black text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 to-[#8B5CF6]">
               {createdOrder.id}
             </span>
           </div>
@@ -1240,7 +1240,7 @@ function OrderFlow() {
             {createdOrder.deliveryContact && (
               <div className="flex justify-between">
                 <span className="text-slate-400">Delivery To:</span>
-                <span className="text-[#00FF88] font-bold">{createdOrder.deliveryContact}</span>
+                <span className="text-cyan-400 font-bold">{createdOrder.deliveryContact}</span>
               </div>
             )}
             {createdOrder.uid !== "N/A" && createdOrder.uid !== "Account-Delivery" && createdOrder.uid !== "Twitter-Delivery" && createdOrder.uid !== "Custom-Creation" && (
@@ -1251,7 +1251,7 @@ function OrderFlow() {
             )}
             <div className="flex justify-between">
               <span className="text-slate-400">Total Paid:</span>
-              <span className="text-[#00FF88] font-black text-base">₹{createdOrder.totalPrice.toFixed(2)}</span>
+              <span className="text-cyan-400 font-black text-base">₹{createdOrder.totalPrice.toFixed(2)}</span>
             </div>
             <div className="flex justify-between">
               <span className="text-slate-400">Status:</span>
@@ -1262,7 +1262,7 @@ function OrderFlow() {
           <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
             <Link
               href={`/track?orderId=${createdOrder.id}`}
-              className="w-full sm:w-auto px-6 py-3 bg-[#00FF88] text-black font-mono font-bold text-xs clip-corner-sm hover:bg-[#00FF88]/90 transition-all glow-green-sm"
+              className="w-full sm:w-auto px-6 py-3 bg-gradient-to-r from-[#8B5CF6] to-[#00F0FF] text-white font-mono font-bold text-xs clip-corner-sm hover:opacity-95 transition-all shadow-[0_0_20px_rgba(0,240,255,0.35)]"
             >
               TRACK ORDER LIVE
             </Link>

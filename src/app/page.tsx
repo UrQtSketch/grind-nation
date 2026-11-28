@@ -75,10 +75,10 @@ export default function HomePage() {
       title: "BGMI Popularity Delivery",
       subtitle: "Instant In-Game Profile Gifts",
       icon: Zap,
-      accentColor: "#00FF88",
-      glowClass: "group-hover:border-[#00FF88]/50 group-hover:shadow-[0_0_25px_rgba(0,255,136,0.15)]",
+      accentColor: "#FFB800",
+      glowClass: "group-hover:border-amber-400/50 group-hover:shadow-[0_0_30px_rgba(255,184,0,0.2)]",
       badge: "POPULAR &bull; LIVE STOCK",
-      badgeColor: "bg-[#00FF88]/10 text-[#00FF88] border-[#00FF88]/30",
+      badgeColor: "bg-amber-500/10 text-amber-300 border-amber-500/30",
       price: `₹${stockData.defaultRatePerK} / 1K`,
       priceSub: "Scalable up to 1,000K+",
       stock: `${loading ? "---" : stockData.availableStockK.toLocaleString()}K Units Ready`,
@@ -90,6 +90,7 @@ export default function HomePage() {
         "Direct tracking on /track & My Orders",
       ],
       ctaText: "ORDER POPULARITY",
+      ctaHoverClass: "hover:bg-[#FFB800] hover:text-black hover:border-[#FFB800] hover:shadow-[0_0_20px_rgba(255,184,0,0.4)]",
       href: "/order?service=popularity",
     },
     {
@@ -97,10 +98,10 @@ export default function HomePage() {
       title: "BGMI Level 1 Scrim IDs",
       subtitle: "Fresh Unranked Scrim Smurfs",
       icon: Gamepad2,
-      accentColor: "#06B6D4",
-      glowClass: "group-hover:border-cyan-400/50 group-hover:shadow-[0_0_25px_rgba(6,182,212,0.15)]",
+      accentColor: "#00F0FF",
+      glowClass: "group-hover:border-cyan-400/50 group-hover:shadow-[0_0_30px_rgba(0,240,255,0.25)]",
       badge: "₹6 / ID &bull; ANY QUANTITY",
-      badgeColor: "bg-cyan-500/10 text-cyan-400 border-cyan-500/30",
+      badgeColor: "bg-cyan-500/10 text-cyan-300 border-cyan-400/30",
       price: `₹${stockData.bgmiIdRate ?? 6} / ID`,
       priceSub: "Custom quantity (buy 1 to 500+)",
       stock: `${loading ? "---" : (stockData.bgmiLevel1Stock ?? 500)}+ Accounts Ready`,
@@ -112,6 +113,7 @@ export default function HomePage() {
         "Fast credential delivery via WhatsApp/Telegram",
       ],
       ctaText: "BUY LEVEL 1 IDS",
+      ctaHoverClass: "hover:bg-[#00F0FF] hover:text-black hover:border-[#00F0FF] hover:shadow-[0_0_20px_rgba(0,240,255,0.4)]",
       href: "/order?service=bgmi_id",
     },
     {
@@ -119,10 +121,10 @@ export default function HomePage() {
       title: "Twitter (X) Fresh Accounts",
       subtitle: "Direct BGMI Link Accounts",
       icon: Send,
-      accentColor: "#38BDF8",
-      glowClass: "group-hover:border-sky-400/50 group-hover:shadow-[0_0_25px_rgba(56,189,248,0.15)]",
+      accentColor: "#A855F7",
+      glowClass: "group-hover:border-purple-400/50 group-hover:shadow-[0_0_30px_rgba(168,85,247,0.25)]",
       badge: "₹6 / ID &bull; NO PHONE LOCK",
-      badgeColor: "bg-sky-500/10 text-sky-400 border-sky-500/30",
+      badgeColor: "bg-purple-500/10 text-purple-300 border-purple-400/30",
       price: `₹${stockData.twitterIdRate ?? 6} / ID`,
       priceSub: "Custom quantity (buy 1 to 500+)",
       stock: `${loading ? "---" : (stockData.twitterFreshStock ?? 500)}+ Accounts Ready`,
@@ -134,6 +136,7 @@ export default function HomePage() {
         "Instant link to BGMI / Krafton games",
       ],
       ctaText: "GET TWITTER ACCOUNTS",
+      ctaHoverClass: "hover:bg-[#A855F7] hover:text-white hover:border-[#A855F7] hover:shadow-[0_0_20px_rgba(168,85,247,0.4)]",
       href: "/order?service=twitter_id",
     },
   ];
@@ -145,9 +148,9 @@ export default function HomePage() {
         {/* Left Column: Hero Text & Action Buttons */}
         <div className="lg:col-span-6 flex flex-col gap-6 text-left items-start">
           {/* Status Badge */}
-          <div className="inline-flex items-center gap-2 self-start px-3.5 py-1 rounded-full bg-[#00FF88]/10 border border-[#00FF88]/30 text-[#00FF88] text-xs font-mono font-semibold tracking-wide">
-            <span className="w-2 h-2 rounded-full bg-[#00FF88] animate-ping" />
-            <span className="w-1.5 h-1.5 rounded-full bg-[#00FF88] -ml-2.5" />
+          <div className="inline-flex items-center gap-2 self-start px-3.5 py-1.5 rounded-full bg-gradient-to-r from-[#FF007A]/10 via-[#8B5CF6]/10 to-[#00F0FF]/10 border border-[#8B5CF6]/30 text-slate-200 text-xs font-mono font-semibold tracking-wide shadow-[0_0_15px_rgba(139,92,246,0.15)]">
+            <span className="w-2 h-2 rounded-full bg-[#00F0FF] animate-ping" />
+            <span className="w-1.5 h-1.5 rounded-full bg-[#FF007A] -ml-2.5" />
             ALL GAMING SERVICES LIVE &bull; 24/7 INSTANT DISPATCH
           </div>
 
@@ -155,7 +158,7 @@ export default function HomePage() {
           <div className="flex flex-col gap-2">
             <h1 className="text-3xl sm:text-4xl lg:text-5xl xl:text-6xl font-black tracking-tight text-white uppercase font-mono leading-none">
               ESPORTS ASSETS &amp; POPULARITY <br />
-              <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#00FF88] via-cyan-400 to-[#A855F7]">
+              <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#FF007A] via-[#A855F7] to-[#00F0FF]">
                 AT SCALE
               </span>
             </h1>
@@ -169,7 +172,7 @@ export default function HomePage() {
           <div className="flex flex-wrap items-center gap-4 pt-1">
             <Link
               href="/order"
-              className="px-8 py-3.5 bg-[#00FF88] hover:bg-[#00FF88]/90 text-black font-mono font-bold tracking-wider text-sm clip-corner flex items-center gap-3 transition-all glow-green hover:translate-x-1"
+              className="px-8 py-3.5 bg-gradient-to-r from-[#FF007A] via-[#8B5CF6] to-[#00F0FF] hover:opacity-95 text-white font-mono font-black tracking-wider text-sm clip-corner flex items-center gap-3 transition-all shadow-[0_0_25px_rgba(139,92,246,0.35)] hover:shadow-[0_0_35px_rgba(0,240,255,0.45)] hover:translate-x-1"
             >
               <ShoppingBag className="w-4 h-4 stroke-[2.5]" />
               <span>EXPLORE ALL SERVICES &bull; ORDER</span>
@@ -178,9 +181,9 @@ export default function HomePage() {
 
             <Link
               href="/track"
-              className="px-6 py-3.5 border border-white/15 hover:border-[#00FF88]/40 bg-white/[0.03] text-white hover:text-[#00FF88] font-mono text-sm rounded transition-all flex items-center gap-2"
+              className="px-6 py-3.5 border border-cyan-500/30 hover:border-cyan-400 bg-white/[0.03] text-white hover:text-[#00F0FF] font-mono text-sm rounded transition-all flex items-center gap-2 shadow-[0_0_15px_rgba(0,240,255,0.1)]"
             >
-              <Activity className="w-4 h-4 text-[#00FF88]" />
+              <Activity className="w-4 h-4 text-[#00F0FF]" />
               <span>Track Existing Order</span>
             </Link>
           </div>
@@ -195,12 +198,12 @@ export default function HomePage() {
       {/* ================= MULTI-SERVICE GAMING CATALOG SHOWCASE GRID (PART 2) ================= */}
       <section className="mt-24 pt-12 border-t border-white/10 relative" id="services">
         {/* Ambient background glow */}
-        <div className="absolute top-1/4 left-1/2 -translate-x-1/2 w-3/4 h-64 bg-[#00FF88]/05 rounded-full blur-3xl pointer-events-none" />
+        <div className="absolute top-1/4 left-1/2 -translate-x-1/2 w-3/4 h-64 bg-gradient-to-r from-amber-500/08 via-[#8B5CF6]/08 to-[#00F0FF]/08 rounded-full blur-3xl pointer-events-none" />
 
         {/* Section Header */}
         <div className="text-center max-w-3xl mx-auto mb-14">
-          <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-[#00FF88]/10 border border-[#00FF88]/30 text-[#00FF88] text-[11px] font-mono font-bold tracking-wider uppercase mb-3">
-            <Flame className="w-3.5 h-3.5" />
+          <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-white/[0.04] border border-white/10 text-white text-[11px] font-mono font-bold tracking-wider uppercase mb-3">
+            <Flame className="w-3.5 h-3.5 text-amber-400" />
             <span>FULL GAMING SERVICES &bull; VERIFIED STOCK CATALOG</span>
           </div>
           <h2 className="text-3xl sm:text-4xl lg:text-5xl font-mono font-black text-white tracking-wider uppercase">
@@ -293,7 +296,7 @@ export default function HomePage() {
 
                   <Link
                     href={srv.href}
-                    className="w-full py-3 rounded font-mono font-bold text-xs tracking-wider uppercase flex items-center justify-center gap-2 transition-all border bg-white/[0.05] hover:bg-[#00FF88] text-white hover:text-black border-white/15 hover:border-[#00FF88] glow-green-hover"
+                    className={`w-full py-3 rounded font-mono font-bold text-xs tracking-wider uppercase flex items-center justify-center gap-2 transition-all border bg-white/[0.04] text-white border-white/10 ${srv.ctaHoverClass}`}
                   >
                     <span>{srv.ctaText}</span>
                     <ArrowRight className="w-3.5 h-3.5" />

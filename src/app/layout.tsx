@@ -31,13 +31,13 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" className="dark scroll-smooth">
-      <body className={`${inter.variable} ${jetbrainsMono.variable} font-sans relative bg-[#090C12] text-slate-100 min-h-screen flex flex-col selection:bg-[#00FF88] selection:text-black antialiased`}>
-        {/* Cyberpunk Ambient Glow Orbs */}
+      <body className={`${inter.variable} ${jetbrainsMono.variable} font-sans relative bg-[#090C12] text-slate-100 min-h-screen flex flex-col selection:bg-[#00F0FF] selection:text-black antialiased`}>
+        {/* Cyberpunk Multi-Chroma Ambient Glow Orbs */}
         <div className="fixed inset-0 overflow-hidden pointer-events-none z-0">
-          <div className="absolute -top-[18%] -left-[10%] w-[550px] h-[550px] bg-[#00FF88]/10 rounded-full blur-[140px]" />
-          <div className="absolute top-[40%] -right-[15%] w-[600px] h-[600px] bg-[#A855F7]/10 rounded-full blur-[160px]" />
-          <div className="absolute -bottom-[20%] left-[25%] w-[500px] h-[500px] bg-[#00FF88]/08 rounded-full blur-[150px]" />
-          <div className="absolute inset-0 cyber-grid opacity-60" />
+          <div className="absolute -top-[18%] -left-[10%] w-[550px] h-[550px] bg-gradient-to-br from-[#00F0FF]/12 via-[#8B5CF6]/08 to-transparent rounded-full blur-[140px]" />
+          <div className="absolute top-[35%] -right-[15%] w-[600px] h-[600px] bg-gradient-to-bl from-[#8B5CF6]/15 via-[#FF3366]/08 to-transparent rounded-full blur-[160px]" />
+          <div className="absolute -bottom-[20%] left-[20%] w-[520px] h-[520px] bg-gradient-to-tr from-[#FFB800]/08 via-[#00F0FF]/08 to-transparent rounded-full blur-[150px]" />
+          <div className="absolute inset-0 cyber-grid opacity-50" />
         </div>
 
         {/* Global Header Navigation */}
@@ -53,7 +53,7 @@ export default function RootLayout({
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col md:flex-row items-center justify-between gap-6">
             <div className="flex flex-col items-center md:items-start gap-1.5">
               <div className="flex items-center gap-2 text-white font-bold tracking-wider text-sm font-sans">
-                <span className="w-2 h-2 rounded-full bg-[#00FF88] animate-pulse" />
+                <span className="w-2 h-2 rounded-full bg-[#00F0FF] animate-pulse" />
                 GRINDNATION ESPORTS &amp; GAMING STORE
               </div>
               <p className="text-slate-500 text-xs font-sans">
@@ -67,25 +67,25 @@ export default function RootLayout({
                 href="https://t.me/sketchx22"
                 target="_blank"
                 rel="noreferrer"
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-white/10 hover:border-[#00FF88]/50 bg-white/[0.02] hover:text-[#00FF88] transition-all"
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-white/10 hover:border-[#00F0FF]/50 bg-white/[0.02] hover:text-[#00F0FF] transition-all"
               >
-                <Send className="w-3 h-3 text-[#00FF88]" />
+                <Send className="w-3 h-3 text-[#00F0FF]" />
                 <span>Telegram</span>
               </a>
               <a
                 href="https://wa.me/918920598379"
                 target="_blank"
                 rel="noreferrer"
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-white/10 hover:border-[#00FF88]/50 bg-white/[0.02] hover:text-[#00FF88] transition-all"
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-white/10 hover:border-emerald-500/50 bg-white/[0.02] hover:text-emerald-400 transition-all"
               >
-                <MessageCircle className="w-3 h-3 text-[#00FF88]" />
+                <MessageCircle className="w-3 h-3 text-emerald-400" />
                 <span>WhatsApp</span>
               </a>
               <a
                 href="mailto:admin@grindnation.shop"
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-white/10 hover:border-[#00FF88]/50 bg-white/[0.02] hover:text-[#00FF88] transition-all"
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-white/10 hover:border-[#A855F7]/50 bg-white/[0.02] hover:text-[#A855F7] transition-all"
               >
-                <Mail className="w-3 h-3 text-[#00FF88]" />
+                <Mail className="w-3 h-3 text-[#A855F7]" />
                 <span>Email</span>
               </a>
             </div>

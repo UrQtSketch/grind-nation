@@ -41,14 +41,16 @@ export default function Navbar() {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
         {/* Logo */}
         <Link href="/" className="flex items-center gap-3 group">
-          <div className="w-9 h-9 rounded-lg bg-gradient-to-br from-[#00FF88]/20 to-[#A855F7]/20 border border-[#00FF88]/40 flex items-center justify-center font-mono font-black text-lg text-[#00FF88] group-hover:scale-105 transition-all glow-green-sm">
-            GN
+          <div className="w-9 h-9 rounded-lg bg-gradient-to-br from-[#FF007A]/20 via-[#8B5CF6]/20 to-[#00F0FF]/20 border border-[#8B5CF6]/40 flex items-center justify-center font-mono font-black text-base text-white group-hover:scale-105 transition-all glow-spectrum">
+            <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#FF007A] via-[#8B5CF6] to-[#00F0FF]">
+              GN
+            </span>
           </div>
           <div className="flex flex-col">
-            <span className="font-mono font-black tracking-wider text-lg text-white group-hover:text-[#00FF88] transition-colors">
+            <span className="font-mono font-black tracking-wider text-lg text-white group-hover:text-[#00F0FF] transition-colors">
               GRINDNATION
             </span>
-            <span className="text-[10px] uppercase font-mono tracking-widest text-[#00FF88]/80 -mt-1">
+            <span className="text-[10px] uppercase font-mono tracking-widest text-[#00F0FF]/80 font-semibold -mt-1">
               Esports Store
             </span>
           </div>
@@ -65,16 +67,16 @@ export default function Navbar() {
 
           <Link
             href="/#services"
-            className="hidden sm:inline-flex items-center px-2.5 py-1.5 text-slate-300 hover:text-[#00FF88] transition-colors"
+            className="hidden sm:inline-flex items-center px-2.5 py-1.5 text-slate-300 hover:text-[#00F0FF] transition-colors"
           >
             SERVICES
           </Link>
 
           <Link
             href="/track"
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-slate-300 hover:text-[#00FF88] border border-white/10 hover:border-[#00FF88]/40 rounded transition-all bg-white/[0.02]"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-slate-300 hover:text-[#00F0FF] border border-white/10 hover:border-[#00F0FF]/40 rounded transition-all bg-white/[0.02]"
           >
-            <Activity className="w-3.5 h-3.5 text-[#00FF88]" />
+            <Activity className="w-3.5 h-3.5 text-[#00F0FF]" />
             <span className="hidden sm:inline">TRACK ORDER</span>
             <span className="sm:hidden">TRACK</span>
           </Link>
@@ -84,10 +86,10 @@ export default function Navbar() {
             <div className="flex items-center gap-2">
               <Link
                 href="/my-orders"
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-slate-300 hover:text-white border border-white/10 hover:border-white/30 rounded transition-all bg-white/[0.02]"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-slate-300 hover:text-white border border-white/10 hover:border-[#8B5CF6]/40 rounded transition-all bg-white/[0.02]"
                 title="View My Orders"
               >
-                <ShoppingBag className="w-3.5 h-3.5 text-[#00FF88]" />
+                <ShoppingBag className="w-3.5 h-3.5 text-[#A855F7]" />
                 <span className="hidden md:inline">MY ORDERS</span>
               </Link>
               <button
@@ -108,10 +110,10 @@ export default function Navbar() {
             </Link>
           )}
 
-          {/* Order Now CTA */}
+          {/* Order Now CTA with High-Chroma Gradient */}
           <Link
             href="/order"
-            className="inline-flex items-center gap-1 px-4 py-1.5 font-bold text-black bg-[#00FF88] hover:bg-[#00FF88]/90 clip-corner-sm transition-all glow-green-sm"
+            className="inline-flex items-center gap-1.5 px-4 py-1.5 font-mono font-black text-xs text-white bg-gradient-to-r from-[#FF007A] via-[#8B5CF6] to-[#00F0FF] hover:opacity-95 clip-corner-sm transition-all shadow-[0_0_20px_rgba(139,92,246,0.35)] hover:shadow-[0_0_25px_rgba(0,240,255,0.45)] hover:scale-[1.02]"
           >
             ORDER NOW
           </Link>
