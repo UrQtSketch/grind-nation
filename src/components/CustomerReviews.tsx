@@ -7,6 +7,7 @@ import {
   CheckCircle2,
   X,
   Send,
+  MessageSquarePlus,
 } from "lucide-react";
 import { Review } from "@/lib/types";
 
@@ -190,10 +191,32 @@ export default function CustomerReviews() {
   }
 
   return (
-    <section className="mt-16 pt-8 pb-14 border-t border-white/10 relative overflow-hidden" id="reviews">
+    <section className="mt-10 sm:mt-16 pt-6 sm:pt-8 pb-8 sm:pb-14 border-t border-white/10 relative overflow-hidden" id="reviews">
       {/* Background Cyber Ambient Lights */}
       <div className="absolute top-1/3 left-1/4 w-[400px] h-[300px] bg-[#8B5CF6]/08 rounded-full blur-[140px] pointer-events-none" />
       <div className="absolute bottom-10 right-1/4 w-[450px] h-[300px] bg-cyan-500/08 rounded-full blur-[140px] pointer-events-none" />
+
+      {/* Section Header */}
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mb-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+        <div>
+          <div className="flex items-center gap-2 mb-1">
+            <span className="w-2 h-2 rounded-full bg-cyan-400 animate-ping" />
+            <span className="text-[10px] sm:text-xs font-mono font-bold tracking-widest uppercase text-cyan-400">
+              COMMUNITY PROOF • LIVE DISPATCH
+            </span>
+          </div>
+          <h2 className="text-xl sm:text-2xl font-mono font-black text-white tracking-wide">
+            WHAT COMPETITIVE GAMERS SAY
+          </h2>
+        </div>
+        <button
+          onClick={() => setShowModal(true)}
+          className="w-full sm:w-auto px-4 py-2.5 rounded-xl bg-gradient-to-r from-amber-400 via-cyan-400 to-[#8B5CF6] text-black font-mono font-black text-xs hover:opacity-90 transition-all flex items-center justify-center gap-2 active:scale-95 shadow-[0_0_15px_rgba(0,240,255,0.25)] shrink-0"
+        >
+          <MessageSquarePlus className="w-4 h-4" />
+          <span>WRITE A REVIEW</span>
+        </button>
+      </div>
 
       {/* Infinite Animated Marquee Container (Dual Track Ticker) */}
       <div className="space-y-4 overflow-hidden relative">
@@ -208,7 +231,7 @@ export default function CustomerReviews() {
             return (
               <div
                 key={`${rev.id}-t1-${idx}`}
-                className={`w-[340px] sm:w-[380px] shrink-0 cyber-card p-5 rounded-2xl border border-white/10 bg-[#0F1420]/95 ${theme.borderHover} transition-all review-glow group flex flex-col justify-between`}
+                className={`w-[280px] sm:w-[350px] md:w-[380px] shrink-0 cyber-card p-4 sm:p-5 rounded-2xl border border-white/10 bg-[#0F1420]/95 ${theme.borderHover} transition-all review-glow group flex flex-col justify-between`}
               >
                 <div>
                   {/* User Row with Avatar and Verified Badge */}
@@ -269,7 +292,7 @@ export default function CustomerReviews() {
             return (
               <div
                 key={`${rev.id}-t2-${idx}`}
-                className={`w-[340px] sm:w-[380px] shrink-0 cyber-card p-5 rounded-2xl border border-white/10 bg-[#0F1420]/95 ${theme.borderHover} transition-all review-glow group flex flex-col justify-between`}
+                className={`w-[280px] sm:w-[350px] md:w-[380px] shrink-0 cyber-card p-4 sm:p-5 rounded-2xl border border-white/10 bg-[#0F1420]/95 ${theme.borderHover} transition-all review-glow group flex flex-col justify-between`}
               >
                 <div>
                   <div className="flex items-start justify-between gap-2 mb-3">
@@ -322,8 +345,8 @@ export default function CustomerReviews() {
 
       {/* ================= MODAL: SUBMIT CUSTOMER REVIEW ================= */}
       {showModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-fadeIn">
-          <div className="w-full max-w-lg cyber-card p-6 sm:p-8 rounded-2xl border border-[#8B5CF6]/40 bg-[#0F1420] relative shadow-2xl overflow-hidden">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/80 backdrop-blur-md animate-fadeIn">
+          <div className="w-full max-w-lg max-h-[92vh] overflow-y-auto cyber-card p-5 sm:p-8 rounded-2xl border border-[#8B5CF6]/40 bg-[#0F1420] relative shadow-2xl">
             {/* Top Accent Lines */}
             <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-[#FF007A] via-[#8B5CF6] to-[#00F0FF]" />
             <button

@@ -44,31 +44,32 @@ export default function LiveCyberRadar({ isOrdersOpen = true }: { isOrdersOpen?:
   const prevLog = DISPATCH_LOGS[(activeLogIndex - 1 + DISPATCH_LOGS.length) % DISPATCH_LOGS.length];
 
   return (
-    <div className="cyber-card p-5 sm:p-6 rounded-2xl border border-[#00F0FF]/30 bg-[#0C101A]/95 relative overflow-hidden group shadow-2xl shadow-black/80">
+    <div className="cyber-card p-3.5 sm:p-6 rounded-2xl border border-[#00F0FF]/30 bg-[#0C101A]/95 relative overflow-hidden group shadow-2xl shadow-black/80">
       {/* Background Decorative Neon Glows */}
-      <div className="absolute top-0 right-0 w-12 h-12 border-t-2 border-r-2 border-[#00F0FF]/60" />
+      <div className="absolute top-0 right-0 w-10 sm:w-12 h-10 sm:h-12 border-t-2 border-r-2 border-[#00F0FF]/60" />
       <div className="absolute -right-16 -bottom-16 w-44 h-44 bg-[#8B5CF6]/15 rounded-full blur-3xl pointer-events-none group-hover:bg-[#8B5CF6]/25 transition-all duration-700" />
       <div className="absolute -left-12 -top-12 w-36 h-36 bg-[#00F0FF]/15 rounded-full blur-3xl pointer-events-none" />
 
       {/* Top Header Strip */}
-      <div className="flex items-center justify-between mb-4 border-b border-white/10 pb-3 font-mono">
-        <div className="flex items-center gap-2">
-          <div className="w-2 h-2 rounded-full bg-[#00F0FF] animate-ping" />
-          <span className="text-[11px] sm:text-xs uppercase tracking-widest text-white font-bold flex items-center gap-1.5">
-            <Radio className="w-3.5 h-3.5 text-[#00F0FF] animate-pulse" />
-            LIVE DISPATCH RADAR
+      <div className="flex items-center justify-between gap-2 mb-3 sm:mb-4 border-b border-white/10 pb-2.5 sm:pb-3 font-mono">
+        <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
+          <div className="w-2 h-2 rounded-full bg-[#00F0FF] animate-ping shrink-0" />
+          <span className="text-[10px] sm:text-xs uppercase tracking-wider sm:tracking-widest text-white font-bold flex items-center gap-1.5 truncate">
+            <Radio className="w-3.5 h-3.5 text-[#00F0FF] animate-pulse shrink-0" />
+            <span>LIVE DISPATCH RADAR</span>
           </span>
         </div>
 
-        <div className="flex items-center gap-2 text-[10px] sm:text-[11px]">
+        <div className="flex items-center gap-2 text-[10px] sm:text-[11px] shrink-0">
           <span className="hidden sm:inline-flex items-center gap-1.5 px-2 py-0.5 rounded bg-black/50 border border-cyan-500/30 text-cyan-300">
             <Cpu className="w-3 h-3 text-[#00F0FF]" />
             <span>12ms</span>
           </span>
           <div className="flex items-center gap-1.5">
-            <span className={`w-2 h-2 rounded-full ${isOrdersOpen ? "bg-emerald-400 animate-pulse" : "bg-red-500"}`} />
-            <span className={isOrdersOpen ? "text-emerald-400 font-bold" : "text-red-400 font-bold"}>
-              {isOrdersOpen ? "ONLINE (DISPATCHING)" : "PAUSED"}
+            <span className={`w-2 h-2 rounded-full ${isOrdersOpen ? "bg-emerald-400 animate-pulse" : "bg-red-500"} shrink-0`} />
+            <span className={isOrdersOpen ? "text-emerald-400 font-bold whitespace-nowrap text-[10px] sm:text-xs" : "text-red-400 font-bold whitespace-nowrap text-[10px] sm:text-xs"}>
+              {isOrdersOpen ? "ONLINE" : "PAUSED"}
+              <span className="hidden sm:inline"> (DISPATCHING)</span>
             </span>
           </div>
         </div>

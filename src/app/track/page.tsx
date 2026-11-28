@@ -125,24 +125,24 @@ function TrackingContent() {
   }
 
   return (
-    <div className="max-w-3xl mx-auto px-4 py-12">
+    <div className="max-w-3xl mx-auto px-3.5 sm:px-4 py-6 sm:py-12">
       {/* Header */}
-      <div className="flex items-center justify-between mb-8">
+      <div className="flex flex-wrap items-center justify-between gap-2.5 mb-8">
         <Link
           href="/"
-          className="inline-flex items-center gap-2 text-xs font-mono text-slate-400 hover:text-white transition-colors"
+          className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg border border-white/10 bg-white/5 text-xs font-mono text-slate-300 hover:text-white transition-colors"
         >
           <ArrowLeft className="w-4 h-4" />
           <span>BACK TO HOME</span>
         </Link>
-        <span className="text-xs font-mono tracking-widest text-[#00FF88] flex items-center gap-1.5">
+        <span className="text-[11px] sm:text-xs font-mono tracking-widest text-[#00FF88] flex items-center gap-1.5">
           <Activity className="w-3.5 h-3.5" />
-          LIVE DISPATCH TRACKING SYSTEM
+          DISPATCH TRACKING SYSTEM
         </span>
       </div>
 
       <div className="text-center mb-10">
-        <h1 className="text-3xl font-mono font-black text-white tracking-wider mb-2">
+        <h1 className="text-2xl sm:text-3xl font-mono font-black text-white tracking-wider mb-2">
           TRACK YOUR GAMING ORDER
         </h1>
         <p className="text-slate-400 text-xs font-mono max-w-md mx-auto">
@@ -155,7 +155,7 @@ function TrackingContent() {
             e.preventDefault();
             handleSearch(query);
           }}
-          className="mt-6 flex max-w-md mx-auto items-center gap-2"
+          className="mt-6 flex flex-col sm:flex-row max-w-md mx-auto items-stretch sm:items-center gap-2"
         >
           <div className="relative flex-1">
             <input

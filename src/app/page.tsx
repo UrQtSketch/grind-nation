@@ -142,37 +142,37 @@ export default function HomePage() {
   ];
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 pb-20">
+    <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 pt-6 sm:pt-8 pb-16 sm:pb-20">
       {/* ================= HERO SECTION ================= */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-10 items-center">
         {/* Left Column: Hero Text & Action Buttons */}
-        <div className="lg:col-span-6 flex flex-col gap-6 text-left items-start">
+        <div className="lg:col-span-6 flex flex-col gap-5 sm:gap-6 text-left items-start">
           {/* Status Badge */}
-          <div className="inline-flex items-center gap-2 self-start px-3.5 py-1.5 rounded-full bg-gradient-to-r from-[#FF007A]/10 via-[#8B5CF6]/10 to-[#00F0FF]/10 border border-[#8B5CF6]/30 text-slate-200 text-xs font-mono font-semibold tracking-wide shadow-[0_0_15px_rgba(139,92,246,0.15)]">
-            <span className="w-2 h-2 rounded-full bg-[#00F0FF] animate-ping" />
-            <span className="w-1.5 h-1.5 rounded-full bg-[#FF007A] -ml-2.5" />
-            ALL GAMING SERVICES LIVE &bull; 24/7 INSTANT DISPATCH
+          <div className="inline-flex items-center gap-2 self-start px-3 py-1 sm:px-3.5 sm:py-1.5 rounded-full bg-gradient-to-r from-[#FF007A]/10 via-[#8B5CF6]/10 to-[#00F0FF]/10 border border-[#8B5CF6]/30 text-slate-200 text-[11px] sm:text-xs font-mono font-semibold tracking-wide shadow-[0_0_15px_rgba(139,92,246,0.15)]">
+            <span className="w-2 h-2 rounded-full bg-[#00F0FF] animate-ping shrink-0" />
+            <span className="w-1.5 h-1.5 rounded-full bg-[#FF007A] -ml-2.5 shrink-0" />
+            <span>ALL GAMING SERVICES LIVE &bull; 24/7 INSTANT DISPATCH</span>
           </div>
 
           {/* Heading */}
           <div className="flex flex-col gap-2">
-            <h1 className="text-3xl sm:text-4xl lg:text-5xl xl:text-6xl font-black tracking-tight text-white uppercase font-mono leading-none">
+            <h1 className="text-2xl sm:text-4xl lg:text-5xl xl:text-6xl font-black tracking-tight text-white uppercase font-mono leading-none">
               ESPORTS ASSETS &amp; POPULARITY <br />
               <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#FF007A] via-[#A855F7] to-[#00F0FF]">
                 AT SCALE
               </span>
             </h1>
-            <p className="text-slate-400 text-sm sm:text-base max-w-xl font-normal leading-relaxed mt-2">
+            <p className="text-slate-400 text-xs sm:text-base max-w-xl font-normal leading-relaxed mt-1 sm:mt-2">
               India&apos;s premier competitive gaming store. Instant BGMI Popularity, Fresh Level 1 Scrim Accounts, 
               and clean Twitter link IDs @ ₹6/ID with zero phone lock. Zero ban risk, verified stock, and 24/7 execution.
             </p>
           </div>
 
-          {/* Action Buttons */}
-          <div className="flex flex-wrap items-center gap-4 pt-1">
+          {/* Action Buttons (Full-width thumb targets on mobile) */}
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 sm:gap-4 pt-1 w-full sm:w-auto">
             <Link
               href="/order"
-              className="px-8 py-3.5 bg-gradient-to-r from-[#FF007A] via-[#8B5CF6] to-[#00F0FF] hover:opacity-95 text-white font-mono font-black tracking-wider text-sm clip-corner flex items-center gap-3 transition-all shadow-[0_0_25px_rgba(139,92,246,0.35)] hover:shadow-[0_0_35px_rgba(0,240,255,0.45)] hover:translate-x-1"
+              className="w-full sm:w-auto px-6 sm:px-8 py-3.5 bg-gradient-to-r from-[#FF007A] via-[#8B5CF6] to-[#00F0FF] hover:opacity-95 text-white font-mono font-black tracking-wider text-xs sm:text-sm clip-corner flex items-center justify-center gap-2.5 sm:gap-3 transition-all shadow-[0_0_25px_rgba(139,92,246,0.35)] hover:shadow-[0_0_35px_rgba(0,240,255,0.45)] active:scale-[0.98]"
             >
               <ShoppingBag className="w-4 h-4 stroke-[2.5]" />
               <span>EXPLORE ALL SERVICES &bull; ORDER</span>
@@ -181,7 +181,7 @@ export default function HomePage() {
 
             <Link
               href="/track"
-              className="px-6 py-3.5 border border-cyan-500/30 hover:border-cyan-400 bg-white/[0.03] text-white hover:text-[#00F0FF] font-mono text-sm rounded transition-all flex items-center gap-2 shadow-[0_0_15px_rgba(0,240,255,0.1)]"
+              className="w-full sm:w-auto px-5 sm:px-6 py-3.5 border border-cyan-500/30 hover:border-cyan-400 bg-white/[0.03] text-white hover:text-[#00F0FF] font-mono text-xs sm:text-sm rounded transition-all flex items-center justify-center gap-2 shadow-[0_0_15px_rgba(0,240,255,0.1)] active:scale-[0.98]"
             >
               <Activity className="w-4 h-4 text-[#00F0FF]" />
               <span>Track Existing Order</span>

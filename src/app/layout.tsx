@@ -49,7 +49,7 @@ export default function RootLayout({
         </main>
 
         {/* Global Esports Footer */}
-        <footer className="relative z-10 border-t border-white/5 bg-[#07090E]/95 py-10 text-xs text-slate-400 mt-20">
+        <footer className="relative z-10 border-t border-white/5 bg-[#07090E]/95 py-8 sm:py-10 text-xs text-slate-400 mt-8 sm:mt-16">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col md:flex-row items-center justify-between gap-6">
             <div className="flex flex-col items-center md:items-start gap-1.5">
               <div className="flex items-center gap-2 text-white font-bold tracking-wider text-sm font-sans">
