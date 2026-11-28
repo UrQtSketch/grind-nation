@@ -1,4 +1,6 @@
-import { Order } from "./types";
+import nodemailer from "nodemailer";
+import { Order, StockConfig } from "./types";
+import { getStockConfig } from "./db";
 
 export interface SendEmailResult {
   success: boolean;
@@ -245,10 +247,11 @@ GrindNation Customer Support Team
 }
 
 /**
- * Sends order completion email using Resend API, SMTP, or graceful development simulation.
+ * Sends order completion email using Nodemailer SMTP (Gmail, Brevo, Hostinger, Custom SMTP)
+ * or Resend API (Official HTTP API).
  */
 export async function sendOrderCompletionEmail(order: Order, customerName: string): Promise<SendEmailResult> {
-  const recipient = order.customerEmail;
+  const recipient = order.customerEmail || (order.deliveryContact?.includes("@") ? order.deliveryContact.trim() : null);
   if (!recipient) {
     return { success: false, error: "Order does not have a customer email address." };
   }
@@ -256,10 +259,61 @@ export async function sendOrderCompletionEmail(order: Order, customerName: strin
   const subject = `Your Order #${order.id} Has Been Completed! - GrindNation`;
   const htmlContent = generateCompletionEmailHtml(order, customerName);
   const textContent = generateCompletionEmailText(order, customerName);
-  const fromEmail = process.env.EMAIL_FROM || "GrindNation <orders@grindnation.shop>";
 
-  // Provider 1: Resend (Official API, Zero heavy dependencies)
-  const resendApiKey = process.env.RESEND_API_KEY;
+  let config: StockConfig | null = null;
+  try {
+    config = await getStockConfig();
+  } catch (err) {
+    console.error("Error reading stock config for email dispatch:", err);
+  }
+
+  const resendApiKey = process.env.RESEND_API_KEY || config?.resendApiKey;
+  const smtpHost = process.env.SMTP_HOST || config?.smtpHost || "smtp.gmail.com";
+  const smtpPort = Number(process.env.SMTP_PORT || config?.smtpPort || 465);
+  const smtpUser = process.env.SMTP_USER || config?.smtpUser;
+  const smtpPass = process.env.SMTP_PASS || config?.smtpPass;
+  const fromEmail = process.env.EMAIL_FROM || config?.emailSender || (smtpUser ? `GrindNation <${smtpUser}>` : "GrindNation <orders@grindnation.shop>");
+
+  // Provider 1: Nodemailer SMTP (Gmail, Brevo, Hostinger, Custom SMTP)
+  if (smtpUser && smtpPass) {
+    try {
+      const isSecure = smtpPort === 465;
+      const transporter = nodemailer.createTransport({
+        host: smtpHost,
+        port: smtpPort,
+        secure: isSecure,
+        auth: {
+          user: smtpUser,
+          pass: smtpPass,
+        },
+        tls: {
+          rejectUnauthorized: false,
+        },
+      });
+
+      const info = await transporter.sendMail({
+        from: fromEmail,
+        to: recipient,
+        subject: subject,
+        html: htmlContent,
+        text: textContent,
+      });
+
+      console.log(`[EMAIL] Completion email dispatched via SMTP to ${recipient} (MessageID: ${info.messageId})`);
+      return {
+        success: true,
+        messageId: info.messageId,
+      };
+    } catch (err: any) {
+      console.error("[EMAIL] SMTP dispatch error:", err);
+      return {
+        success: false,
+        error: `SMTP Error: ${err.message || "Failed to send email via SMTP"}`,
+      };
+    }
+  }
+
+  // Provider 2: Resend API (Official HTTP API)
   if (resendApiKey) {
     try {
       const response = await fetch("https://api.resend.com/emails", {
@@ -279,10 +333,10 @@ export async function sendOrderCompletionEmail(order: Order, customerName: strin
 
       const resData = await response.json();
       if (!response.ok) {
-        console.error("Resend API error:", resData);
+        console.error("[EMAIL] Resend API error:", resData);
         return {
           success: false,
-          error: resData.message || "Failed to send email via Resend",
+          error: `Resend Error: ${resData.message || "Failed to send email via Resend"}`,
         };
       }
 
@@ -292,29 +346,37 @@ export async function sendOrderCompletionEmail(order: Order, customerName: strin
         messageId: resData.id,
       };
     } catch (err: any) {
-      console.error("Resend network error:", err);
-      return { success: false, error: err.message };
+      console.error("[EMAIL] Resend network error:", err);
+      return { success: false, error: `Resend Error: ${err.message}` };
     }
   }
 
-  // Fallback: Simulation mode with complete structured logging (when API key not yet configured)
-  console.log(`
-============================================================
-[EMAIL AUTOMATION DISPATCH - READY]
-To: ${recipient}
-From: ${fromEmail}
-Subject: ${subject}
-Order ID: ${order.id}
-Service: ${order.serviceTitle}
-Status: COMPLETED
-Delivery Note: Email template compiled successfully.
-(To dispatch live emails, add RESEND_API_KEY to environment variables).
-============================================================
-  `);
-
+  // If no credentials configured
+  console.warn(`[EMAIL] Cannot dispatch completion email: No email credentials configured.`);
   return {
-    success: true,
-    simulated: true,
-    messageId: `sim_${Date.now()}_${order.id}`,
+    success: false,
+    error: "No email provider configured. Please configure your Gmail/SMTP credentials or Resend API Key in Admin Panel > Settings.",
   };
+}
+
+/**
+ * Sends a test email to verify credentials and SMTP connectivity.
+ */
+export async function sendTestEmail(toEmail: string): Promise<SendEmailResult> {
+  const dummyOrder: Order = {
+    id: "GN-TEST-001",
+    uid: "518290192",
+    ign: "TestPlayer",
+    serviceType: "popularity",
+    serviceTitle: "BGMI 50K Popularity Push",
+    popAmount: 50,
+    totalPrice: 2250,
+    status: "completed",
+    customerEmail: toEmail,
+    customerName: "Test Customer",
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
+  };
+
+  return sendOrderCompletionEmail(dummyOrder, "Test Customer");
 }

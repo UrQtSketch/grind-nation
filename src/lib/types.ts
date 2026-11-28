@@ -85,6 +85,15 @@ export interface StockConfig {
   telegramHandle: string;
   whatsappNumber: string;
   contactEmail: string;
+
+  // Automated Email Configuration (SMTP / Resend)
+  emailProvider?: 'smtp' | 'resend';
+  smtpHost?: string;
+  smtpPort?: number;
+  smtpUser?: string;
+  smtpPass?: string;
+  resendApiKey?: string;
+  emailSender?: string;
 }
 
 export interface AdminUser {

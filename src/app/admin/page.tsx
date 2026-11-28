@@ -64,10 +64,25 @@ export default function AdminDashboardPage() {
 
   // Settings drawer / modal
   const [showSettings, setShowSettings] = useState(false);
+  const [settingsTab, setSettingsTab] = useState<"payment" | "email">("payment");
   const [upiIdInput, setUpiIdInput] = useState("");
   const [upiPayeeInput, setUpiPayeeInput] = useState("");
   const [telegramInput, setTelegramInput] = useState("");
   const [whatsappInput, setWhatsappInput] = useState("");
+
+  // Email Automation Settings
+  const [emailProvider, setEmailProvider] = useState<"smtp" | "resend">("smtp");
+  const [smtpHostInput, setSmtpHostInput] = useState("smtp.gmail.com");
+  const [smtpPortInput, setSmtpPortInput] = useState("465");
+  const [smtpUserInput, setSmtpUserInput] = useState("");
+  const [smtpPassInput, setSmtpPassInput] = useState("");
+  const [resendApiKeyInput, setResendApiKeyInput] = useState("");
+  const [emailSenderInput, setEmailSenderInput] = useState("");
+
+  // Test email state
+  const [testEmailRecipient, setTestEmailRecipient] = useState("");
+  const [sendingTestEmail, setSendingTestEmail] = useState(false);
+  const [testEmailFeedback, setTestEmailFeedback] = useState<{ success: boolean; msg: string } | null>(null);
 
   // Orders table filter & search
   const [searchQuery, setSearchQuery] = useState("");
@@ -135,6 +150,15 @@ export default function AdminDashboardPage() {
         setUpiPayeeInput(cfg.upiPayeeName || "");
         setTelegramInput(cfg.telegramHandle || "");
         setWhatsappInput(cfg.whatsappNumber || "");
+
+        // Email Automation
+        setEmailProvider(cfg.emailProvider || "smtp");
+        setSmtpHostInput(cfg.smtpHost || "smtp.gmail.com");
+        setSmtpPortInput(String(cfg.smtpPort || 465));
+        setSmtpUserInput(cfg.smtpUser || "");
+        setSmtpPassInput(cfg.smtpPass || "");
+        setResendApiKeyInput(cfg.resendApiKey || "");
+        setEmailSenderInput(cfg.emailSender || "");
       }
     } catch (err) {
       console.error("Failed to load dashboard data", err);
@@ -198,7 +222,7 @@ export default function AdminDashboardPage() {
     }
   }
 
-  // Save Full Settings (UPI & Contacts)
+  // Save Full Settings (UPI & Contacts & Email Automation)
   async function handleSaveSettings(e: React.FormEvent) {
     e.preventDefault();
     try {
@@ -210,6 +234,13 @@ export default function AdminDashboardPage() {
           upiPayeeName: upiPayeeInput.trim(),
           telegramHandle: telegramInput.trim(),
           whatsappNumber: whatsappInput.trim(),
+          emailProvider,
+          smtpHost: smtpHostInput.trim(),
+          smtpPort: parseInt(smtpPortInput, 10) || 465,
+          smtpUser: smtpUserInput.trim(),
+          smtpPass: smtpPassInput.trim(),
+          resendApiKey: resendApiKeyInput.trim(),
+          emailSender: emailSenderInput.trim(),
         }),
       });
 
@@ -219,6 +250,51 @@ export default function AdminDashboardPage() {
       }
     } catch (err) {
       console.error(err);
+    }
+  }
+
+  // Send Test Email to verify SMTP or Resend credentials
+  async function handleSendTestEmail() {
+    if (!testEmailRecipient || !testEmailRecipient.includes("@")) {
+      alert("Please enter a valid recipient email address (e.g. your personal Gmail).");
+      return;
+    }
+
+    setSendingTestEmail(true);
+    setTestEmailFeedback(null);
+
+    try {
+      // Auto-save current email settings first
+      await fetch("/api/stock", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          emailProvider,
+          smtpHost: smtpHostInput.trim(),
+          smtpPort: parseInt(smtpPortInput, 10) || 465,
+          smtpUser: smtpUserInput.trim(),
+          smtpPass: smtpPassInput.trim(),
+          resendApiKey: resendApiKeyInput.trim(),
+          emailSender: emailSenderInput.trim(),
+        }),
+      });
+
+      const res = await fetch("/api/admin/test-email", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ toEmail: testEmailRecipient.trim() }),
+      });
+
+      const data = await res.json();
+      if (res.ok && data.success) {
+        setTestEmailFeedback({ success: true, msg: data.message });
+      } else {
+        setTestEmailFeedback({ success: false, msg: data.error || "Failed to dispatch test email" });
+      }
+    } catch (err: any) {
+      setTestEmailFeedback({ success: false, msg: err.message || "Network error" });
+    } finally {
+      setSendingTestEmail(false);
     }
   }
 
@@ -232,17 +308,30 @@ export default function AdminDashboardPage() {
       });
 
       if (res.ok) {
+        const data = await res.json();
         setOrders((prev) =>
-          prev.map((o) => (o.id === orderId ? { ...o, status: newStatus } : o))
+          prev.map((o) => (o.id === orderId ? (data.order || { ...o, status: newStatus }) : o))
         );
         const statsRes = await fetch("/api/admin/stats");
         if (statsRes.ok) {
           const s = await statsRes.json();
           setStats(s.stats);
         }
+
+        if (newStatus === "completed") {
+          if (data.order?.completionEmailSent) {
+            alert(`✓ Order #${orderId} marked COMPLETED & completion email sent to ${data.order.customerEmail || "customer"}!`);
+          } else if (data.order?.completionEmailError) {
+            alert(`Order #${orderId} marked COMPLETED, but email dispatch failed:\n\n${data.order.completionEmailError}\n\nPlease click Settings > Email Automation to set up your SMTP or Resend credentials.`);
+          }
+        }
+      } else {
+        const errData = await res.json();
+        alert(`Failed to update status: ${errData.error || "Unknown error"}`);
       }
-    } catch (err) {
+    } catch (err: any) {
       console.error(err);
+      alert(`Error updating order: ${err.message}`);
     }
   }
 
@@ -290,11 +379,17 @@ export default function AdminDashboardPage() {
         setOrders((prev) =>
           prev.map((o) =>
             o.id === orderId
-              ? data.order || { ...o, completionEmailSent: true, completionEmailError: undefined }
+              ? data.order || o
               : o
           )
         );
-        alert(`Order completion email successfully triggered for #${orderId}!`);
+        if (data.order?.completionEmailSent) {
+          alert(`✓ Order completion email successfully sent to ${data.order.customerEmail || "customer"}!`);
+        } else if (data.order?.completionEmailError) {
+          alert(`Email dispatch failed:\n\n${data.order.completionEmailError}\n\nPlease check Settings > Email Automation to verify your email credentials.`);
+        } else {
+          alert(`Order completion email triggered for #${orderId}!`);
+        }
       } else {
         const data = await res.json();
         alert(`Email dispatch failed: ${data.error || "Unknown server error"}`);
@@ -1110,11 +1205,11 @@ export default function AdminDashboardPage() {
       {/* Settings Modal */}
       {showSettings && (
         <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="cyber-card w-full max-w-lg p-6 sm:p-8 rounded-2xl border border-white/10 bg-[#0F1420] relative">
+          <div className="cyber-card w-full max-w-xl p-6 sm:p-8 rounded-2xl border border-white/10 bg-[#0F1420] relative max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between border-b border-white/10 pb-4 mb-5">
               <h3 className="text-base font-mono font-bold text-white tracking-wider flex items-center gap-2">
                 <Settings className="w-4 h-4 text-[#00FF88]" />
-                PAYMENT &amp; CONTACT CONFIGURATION
+                STORE &amp; AUTOMATION CONFIGURATION
               </h3>
               <button
                 onClick={() => setShowSettings(false)}
@@ -1124,61 +1219,248 @@ export default function AdminDashboardPage() {
               </button>
             </div>
 
+            {/* Modal Tabs */}
+            <div className="flex items-center gap-2 border-b border-white/10 pb-3 mb-5 font-mono text-xs">
+              <button
+                type="button"
+                onClick={() => setSettingsTab("payment")}
+                className={`px-3 py-1.5 rounded-lg border transition-all ${
+                  settingsTab === "payment"
+                    ? "bg-[#00FF88] text-black font-bold border-[#00FF88]"
+                    : "bg-white/[0.03] border-white/10 text-slate-400 hover:text-white"
+                }`}
+              >
+                Payment &amp; Support
+              </button>
+              <button
+                type="button"
+                onClick={() => setSettingsTab("email")}
+                className={`px-3 py-1.5 rounded-lg border flex items-center gap-1.5 transition-all ${
+                  settingsTab === "email"
+                    ? "bg-[#00FF88] text-black font-bold border-[#00FF88]"
+                    : "bg-white/[0.03] border-white/10 text-slate-400 hover:text-white"
+                }`}
+              >
+                <Mail className="w-3.5 h-3.5" />
+                <span>Email Automation</span>
+              </button>
+            </div>
+
             <form onSubmit={handleSaveSettings} className="space-y-4 font-mono text-xs">
-              <div>
-                <label className="block text-slate-300 uppercase tracking-wider mb-1">
-                  UPI ID (For Customer QR Code Payments)
-                </label>
-                <input
-                  type="text"
-                  value={upiIdInput}
-                  onChange={(e) => setUpiIdInput(e.target.value)}
-                  placeholder="deepaktraderspvtltd@slc"
-                  className="w-full px-3.5 py-2.5 bg-black/50 border border-white/15 focus:border-[#00FF88] rounded text-white focus:outline-none"
-                />
-              </div>
+              {settingsTab === "payment" && (
+                <>
+                  <div>
+                    <label className="block text-slate-300 uppercase tracking-wider mb-1">
+                      UPI ID (For Customer QR Code Payments)
+                    </label>
+                    <input
+                      type="text"
+                      value={upiIdInput}
+                      onChange={(e) => setUpiIdInput(e.target.value)}
+                      placeholder="deepaktraderspvtltd@slc"
+                      className="w-full px-3.5 py-2.5 bg-black/50 border border-white/15 focus:border-[#00FF88] rounded text-white focus:outline-none"
+                    />
+                  </div>
 
-              <div>
-                <label className="block text-slate-300 uppercase tracking-wider mb-1">
-                  UPI Payee Name (Shown in PhonePe/GPay)
-                </label>
-                <input
-                  type="text"
-                  value={upiPayeeInput}
-                  onChange={(e) => setUpiPayeeInput(e.target.value)}
-                  placeholder="DEEPAK TRADERS PVT LTD"
-                  className="w-full px-3.5 py-2.5 bg-black/50 border border-white/15 focus:border-[#00FF88] rounded text-white focus:outline-none"
-                />
-              </div>
+                  <div>
+                    <label className="block text-slate-300 uppercase tracking-wider mb-1">
+                      UPI Payee Name (Shown in PhonePe/GPay)
+                    </label>
+                    <input
+                      type="text"
+                      value={upiPayeeInput}
+                      onChange={(e) => setUpiPayeeInput(e.target.value)}
+                      placeholder="DEEPAK TRADERS PVT LTD"
+                      className="w-full px-3.5 py-2.5 bg-black/50 border border-white/15 focus:border-[#00FF88] rounded text-white focus:outline-none"
+                    />
+                  </div>
 
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-slate-300 uppercase tracking-wider mb-1">
-                    WhatsApp Support Number
-                  </label>
-                  <input
-                    type="text"
-                    value={whatsappInput}
-                    onChange={(e) => setWhatsappInput(e.target.value)}
-                    placeholder="918920598379"
-                    className="w-full px-3.5 py-2.5 bg-black/50 border border-white/15 focus:border-[#00FF88] rounded text-white focus:outline-none"
-                  />
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                      <label className="block text-slate-300 uppercase tracking-wider mb-1">
+                        WhatsApp Support Number
+                      </label>
+                      <input
+                        type="text"
+                        value={whatsappInput}
+                        onChange={(e) => setWhatsappInput(e.target.value)}
+                        placeholder="918920598379"
+                        className="w-full px-3.5 py-2.5 bg-black/50 border border-white/15 focus:border-[#00FF88] rounded text-white focus:outline-none"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-slate-300 uppercase tracking-wider mb-1">
+                        Telegram Handle
+                      </label>
+                      <input
+                        type="text"
+                        value={telegramInput}
+                        onChange={(e) => setTelegramInput(e.target.value)}
+                        placeholder="sketchx22"
+                        className="w-full px-3.5 py-2.5 bg-black/50 border border-white/15 focus:border-[#00FF88] rounded text-white focus:outline-none"
+                      />
+                    </div>
+                  </div>
+                </>
+              )}
+
+              {settingsTab === "email" && (
+                <div className="space-y-4">
+                  <div>
+                    <label className="block text-slate-300 uppercase tracking-wider mb-1">
+                      Email Dispatch Provider
+                    </label>
+                    <div className="flex items-center gap-4 pt-1">
+                      <label className="flex items-center gap-2 cursor-pointer text-slate-200">
+                        <input
+                          type="radio"
+                          name="emailProvider"
+                          value="smtp"
+                          checked={emailProvider === "smtp"}
+                          onChange={() => setEmailProvider("smtp")}
+                          className="accent-[#00FF88]"
+                        />
+                        <span>Gmail / SMTP (Recommended)</span>
+                      </label>
+                      <label className="flex items-center gap-2 cursor-pointer text-slate-200">
+                        <input
+                          type="radio"
+                          name="emailProvider"
+                          value="resend"
+                          checked={emailProvider === "resend"}
+                          onChange={() => setEmailProvider("resend")}
+                          className="accent-[#00FF88]"
+                        />
+                        <span>Resend API</span>
+                      </label>
+                    </div>
+                  </div>
+
+                  {emailProvider === "smtp" ? (
+                    <>
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <div className="sm:col-span-2">
+                          <label className="block text-slate-300 uppercase tracking-wider mb-1">
+                            SMTP Host
+                          </label>
+                          <input
+                            type="text"
+                            value={smtpHostInput}
+                            onChange={(e) => setSmtpHostInput(e.target.value)}
+                            placeholder="smtp.gmail.com"
+                            className="w-full px-3.5 py-2 bg-black/50 border border-white/15 focus:border-[#00FF88] rounded text-white focus:outline-none"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-slate-300 uppercase tracking-wider mb-1">
+                            Port
+                          </label>
+                          <input
+                            type="text"
+                            value={smtpPortInput}
+                            onChange={(e) => setSmtpPortInput(e.target.value)}
+                            placeholder="465"
+                            className="w-full px-3.5 py-2 bg-black/50 border border-white/15 focus:border-[#00FF88] rounded text-white focus:outline-none"
+                          />
+                        </div>
+                      </div>
+
+                      <div>
+                        <label className="block text-slate-300 uppercase tracking-wider mb-1">
+                          SMTP User / Email Address
+                        </label>
+                        <input
+                          type="email"
+                          value={smtpUserInput}
+                          onChange={(e) => setSmtpUserInput(e.target.value)}
+                          placeholder="yourname@gmail.com"
+                          className="w-full px-3.5 py-2 bg-black/50 border border-white/15 focus:border-[#00FF88] rounded text-white focus:outline-none"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="block text-slate-300 uppercase tracking-wider mb-1">
+                          SMTP Password / Google App Password
+                        </label>
+                        <input
+                          type="password"
+                          value={smtpPassInput}
+                          onChange={(e) => setSmtpPassInput(e.target.value)}
+                          placeholder="16-character App Password (e.g. abcd efgh ijkl mnop)"
+                          className="w-full px-3.5 py-2 bg-black/50 border border-white/15 focus:border-[#00FF88] rounded text-white focus:outline-none"
+                        />
+                        <span className="text-[10px] text-slate-500 block mt-1">
+                          Tip: For Gmail, create an App Password at <span className="text-[#00FF88]">myaccount.google.com &gt; Security &gt; App Passwords</span>.
+                        </span>
+                      </div>
+                    </>
+                  ) : (
+                    <div>
+                      <label className="block text-slate-300 uppercase tracking-wider mb-1">
+                        Resend API Key
+                      </label>
+                      <input
+                        type="password"
+                        value={resendApiKeyInput}
+                        onChange={(e) => setResendApiKeyInput(e.target.value)}
+                        placeholder="re_xxxxxxxxxxxxxxxxx"
+                        className="w-full px-3.5 py-2 bg-black/50 border border-white/15 focus:border-[#00FF88] rounded text-white focus:outline-none"
+                      />
+                    </div>
+                  )}
+
+                  <div>
+                    <label className="block text-slate-300 uppercase tracking-wider mb-1">
+                      From / Sender Header
+                    </label>
+                    <input
+                      type="text"
+                      value={emailSenderInput}
+                      onChange={(e) => setEmailSenderInput(e.target.value)}
+                      placeholder='GrindNation <orders@grindnation.shop>'
+                      className="w-full px-3.5 py-2 bg-black/50 border border-white/15 focus:border-[#00FF88] rounded text-white focus:outline-none"
+                    />
+                  </div>
+
+                  {/* Test Dispatch Box */}
+                  <div className="p-3.5 rounded-xl border border-white/10 bg-black/40 space-y-2.5">
+                    <span className="text-[11px] font-bold text-white uppercase tracking-wider block">
+                      ⚡ Test Email Dispatch
+                    </span>
+                    <div className="flex gap-2">
+                      <input
+                        type="email"
+                        value={testEmailRecipient}
+                        onChange={(e) => setTestEmailRecipient(e.target.value)}
+                        placeholder="Enter email to receive test message..."
+                        className="flex-1 px-3 py-1.5 bg-black/60 border border-white/15 focus:border-[#00FF88] rounded text-white text-xs focus:outline-none"
+                      />
+                      <button
+                        type="button"
+                        onClick={handleSendTestEmail}
+                        disabled={sendingTestEmail}
+                        className="px-3.5 py-1.5 rounded bg-cyan-500 hover:bg-cyan-400 text-black font-bold text-xs shrink-0 disabled:opacity-50"
+                      >
+                        {sendingTestEmail ? "Sending..." : "Send Test"}
+                      </button>
+                    </div>
+
+                    {testEmailFeedback && (
+                      <div
+                        className={`p-2.5 rounded text-[11px] leading-relaxed border ${
+                          testEmailFeedback.success
+                            ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-400"
+                            : "bg-red-500/10 border-red-500/30 text-red-400"
+                        }`}
+                      >
+                        {testEmailFeedback.msg}
+                      </div>
+                    )}
+                  </div>
                 </div>
-                <div>
-                  <label className="block text-slate-300 uppercase tracking-wider mb-1">
-                    Telegram Handle
-                  </label>
-                  <input
-                    type="text"
-                    value={telegramInput}
-                    onChange={(e) => setTelegramInput(e.target.value)}
-                    placeholder="sketchx22"
-                    className="w-full px-3.5 py-2.5 bg-black/50 border border-white/15 focus:border-[#00FF88] rounded text-white focus:outline-none"
-                  />
-                </div>
-              </div>
+              )}
 
-              <div className="pt-3 flex justify-end gap-3">
+              <div className="pt-3 flex justify-end gap-3 border-t border-white/10">
                 <button
                   type="button"
                   onClick={() => setShowSettings(false)}

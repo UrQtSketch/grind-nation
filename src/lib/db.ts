@@ -66,6 +66,13 @@ const DEFAULT_DB: DatabaseSchema = {
     telegramHandle: "sketchx22",
     whatsappNumber: "918920598379",
     contactEmail: "admin@grindnation.shop",
+    emailProvider: "smtp",
+    smtpHost: "smtp.gmail.com",
+    smtpPort: 465,
+    smtpUser: "",
+    smtpPass: "",
+    resendApiKey: "",
+    emailSender: "GrindNation <orders@grindnation.shop>",
   },
   orders: [
     {
@@ -551,22 +558,67 @@ export async function updateOrderStatus(
   // Trigger Automatic Order Completion Email System
   if (status === "completed" && (!existing.completionEmailSent || forceResendEmail)) {
     try {
-      let customerName = existing.customerName || "Valued Customer";
-      if (!existing.customerName && existing.customerEmail) {
-        const cust = await getCustomerByEmail(existing.customerEmail);
-        if (cust?.name) customerName = cust.name;
+      let customerName = existing.customerName;
+      let customerEmail = existing.customerEmail;
+
+      // 1. If customerEmail is missing, check if userId corresponds to a registered customer
+      if (!customerEmail && existing.userId && !existing.userId.startsWith("GUEST-")) {
+        const cust = await getCustomerById(existing.userId);
+        if (cust?.email) customerEmail = cust.email;
+        if (cust?.name && !customerName) customerName = cust.name;
       }
 
-      const emailResult = await sendOrderCompletionEmail(existing, customerName);
-      if (emailResult.success) {
-        patch.completionEmailSent = true;
-        patch.completionEmailSentAt = new Date().toISOString();
-        patch.completionEmailError = undefined;
+      // 2. If customerEmail is still missing, check if deliveryContact is an email address
+      if (!customerEmail && existing.deliveryContact && existing.deliveryContact.includes("@")) {
+        customerEmail = existing.deliveryContact.trim().toLowerCase();
+      }
+
+      // 3. If customerEmail is still missing, check contactValue
+      if (!customerEmail && existing.contactValue && existing.contactValue.includes("@")) {
+        customerEmail = existing.contactValue.trim().toLowerCase();
+      }
+
+      if (!customerName) {
+        if (customerEmail) {
+          const cust = await getCustomerByEmail(customerEmail);
+          if (cust?.name) customerName = cust.name;
+        }
+        if (!customerName) {
+          customerName = existing.ign && existing.ign !== "N/A" ? existing.ign : "Valued Customer";
+        }
+      }
+
+      // Persist customerEmail and customerName on order record if resolved
+      if (customerEmail && !existing.customerEmail) {
+        patch.customerEmail = customerEmail;
+      }
+      if (customerName && !existing.customerName) {
+        patch.customerName = customerName;
+      }
+
+      const orderToSend: Order = {
+        ...existing,
+        customerEmail: customerEmail || existing.customerEmail,
+        customerName: customerName,
+      };
+
+      if (!orderToSend.customerEmail) {
+        patch.completionEmailSent = false;
+        patch.completionEmailError = "No customer email found for this order. Customer is not registered with an email.";
       } else {
-        patch.completionEmailError = emailResult.error || "Failed to dispatch email";
+        const emailResult = await sendOrderCompletionEmail(orderToSend, customerName);
+        if (emailResult.success) {
+          patch.completionEmailSent = true;
+          patch.completionEmailSentAt = new Date().toISOString();
+          patch.completionEmailError = undefined;
+        } else {
+          patch.completionEmailSent = false;
+          patch.completionEmailError = emailResult.error || "Failed to dispatch email";
+        }
       }
     } catch (err: any) {
       console.error("Error triggering completion email:", err);
+      patch.completionEmailSent = false;
       patch.completionEmailError = err.message || "Email automation trigger error";
     }
   }
