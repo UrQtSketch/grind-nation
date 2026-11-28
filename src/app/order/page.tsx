@@ -39,8 +39,8 @@ function OrderFlow() {
   const initialService: ServiceType =
     rawService === "bgmi_id" || rawService === "twitter_id" ? rawService : "popularity";
 
-  // Step state: 1 = Details, 2 = Payment QR, 3 = Confirmation (0 = optional auth modal)
-  const [step, setStep] = useState<0 | 1 | 2 | 3>(1);
+  // Step state: 0 = Auth required, 1 = Details, 2 = Payment QR, 3 = Confirmation
+  const [step, setStep] = useState<0 | 1 | 2 | 3>(0);
   const [currentUser, setCurrentUser] = useState<any | null>(null);
   const [loadingUser, setLoadingUser] = useState(true);
 
@@ -91,9 +91,14 @@ function OrderFlow() {
         const meData = await meRes.json();
         if (meData.authenticated && meData.user) {
           setCurrentUser(meData.user);
+          setStep(1); // Logged-in customer proceeds directly to details
+        } else {
+          setCurrentUser(null);
+          setStep(0); // Account creation or login required
         }
       } catch (err) {
-        // Continue smoothly
+        setCurrentUser(null);
+        setStep(0);
       } finally {
         setLoadingUser(false);
       }
@@ -231,6 +236,12 @@ function OrderFlow() {
   async function handleStep1Submit(e: React.FormEvent) {
     e.preventDefault();
     setErrorMessage(null);
+
+    if (!currentUser) {
+      setStep(0);
+      setErrorMessage("Please sign in or create an account to place an order.");
+      return;
+    }
 
     let orderPayload: any = {
       serviceType,
@@ -467,9 +478,9 @@ function OrderFlow() {
               <span className="text-[#00FF88] font-bold truncate max-w-[150px] sm:max-w-none">{currentUser.email}</span>
             </div>
           ) : (
-            <span className="text-[11px] sm:text-xs font-mono tracking-widest text-[#00FF88] flex items-center gap-1.5">
-              <Sparkles className="w-3.5 h-3.5" />
-              DIGITAL DISPATCH
+            <span className="text-[11px] sm:text-xs font-mono tracking-widest text-amber-400 font-bold flex items-center gap-1.5">
+              <User className="w-3.5 h-3.5 text-amber-400" />
+              ACCOUNT REQUIRED
             </span>
           )}
         </div>
@@ -480,20 +491,20 @@ function OrderFlow() {
       {/* ================= STEP 0: ACCOUNT REQUIRED SCREEN ================= */}
       {step === 0 && (
         <div className="max-w-md mx-auto cyber-card p-6 sm:p-8 rounded-2xl border border-white/10 bg-[#0F1420]/95 relative overflow-hidden">
-          <div className="absolute top-0 right-0 w-8 h-8 border-t-2 border-r-2 border-[#00FF88]/40" />
+          <div className="absolute top-0 right-0 w-8 h-8 border-t-2 border-r-2 border-[#00F0FF]/40" />
 
           <div className="text-center mb-6">
-            <div className="w-12 h-12 rounded-xl bg-[#00FF88]/10 border border-[#00FF88]/30 flex items-center justify-center text-[#00FF88] mx-auto mb-3 glow-green-sm">
+            <div className="w-12 h-12 rounded-xl bg-[#00F0FF]/10 border border-[#00F0FF]/30 flex items-center justify-center text-[#00F0FF] mx-auto mb-3 glow-cyan-sm">
               <User className="w-6 h-6" />
             </div>
-            <span className="text-[10px] font-mono tracking-widest text-[#00FF88] uppercase block mb-1">
-              Account Required
+            <span className="text-[10px] font-mono tracking-widest text-cyan-400 uppercase font-bold block mb-1">
+              Account Required To Order
             </span>
             <h2 className="text-xl sm:text-2xl font-mono font-black text-white tracking-wider">
               {authMode === "register" ? "CREATE ACCOUNT TO ORDER" : "SIGN IN TO ORDER"}
             </h2>
             <p className="text-slate-400 text-xs font-mono mt-1">
-              Please enter your email &amp; password. Your account lets you track delivery live.
+              GrindNation par order karne ke liye account hona zaroori hai. Isse aapka live status track hoga aur completion email deliver hoga.
             </p>
           </div>
 
@@ -506,7 +517,7 @@ function OrderFlow() {
               }}
               className={`py-2 rounded transition-all font-bold ${
                 authMode === "register"
-                  ? "bg-[#00FF88] text-black shadow-sm"
+                  ? "bg-gradient-to-r from-cyan-400 to-[#8B5CF6] text-white shadow-sm"
                   : "text-slate-400 hover:text-white"
               }`}
             >
@@ -520,7 +531,7 @@ function OrderFlow() {
               }}
               className={`py-2 rounded transition-all font-bold ${
                 authMode === "login"
-                  ? "bg-[#00FF88] text-black shadow-sm"
+                  ? "bg-gradient-to-r from-cyan-400 to-[#8B5CF6] text-white shadow-sm"
                   : "text-slate-400 hover:text-white"
               }`}
             >
@@ -528,10 +539,10 @@ function OrderFlow() {
             </button>
           </div>
 
-          {authError && (
+          {(authError || errorMessage) && (
             <div className="mb-5 p-3 rounded-lg bg-red-500/10 border border-red-500/30 text-red-400 text-xs font-mono flex items-center gap-2">
               <AlertCircle className="w-4 h-4 shrink-0" />
-              <span>{authError}</span>
+              <span>{authError || errorMessage}</span>
             </div>
           )}
 
@@ -547,7 +558,7 @@ function OrderFlow() {
                     value={authName}
                     onChange={(e) => setAuthName(e.target.value)}
                     placeholder="e.g. Phoenix"
-                    className="w-full pl-10 pr-3.5 py-2.5 bg-black/50 border border-white/10 focus:border-[#00FF88] rounded text-white text-xs font-mono placeholder:text-slate-600 focus:outline-none transition-colors"
+                    className="w-full pl-10 pr-3.5 py-2.5 bg-black/50 border border-white/10 focus:border-[#00F0FF] rounded text-white text-xs font-mono placeholder:text-slate-600 focus:outline-none transition-colors"
                   />
                   <User className="w-4 h-4 text-slate-500 absolute left-3 top-3" />
                 </div>
@@ -556,7 +567,7 @@ function OrderFlow() {
 
             <div>
               <label className="block text-xs font-mono text-slate-300 uppercase tracking-wider mb-1.5">
-                Email Address <span className="text-[#00FF88]">*</span>
+                Email Address <span className="text-[#00F0FF]">*</span>
               </label>
               <div className="relative">
                 <input
@@ -565,7 +576,7 @@ function OrderFlow() {
                   onChange={(e) => setAuthEmail(e.target.value)}
                   placeholder="your@email.com"
                   required
-                  className="w-full pl-10 pr-3.5 py-2.5 bg-black/50 border border-white/10 focus:border-[#00FF88] rounded text-white text-xs font-mono placeholder:text-slate-600 focus:outline-none transition-colors"
+                  className="w-full pl-10 pr-3.5 py-2.5 bg-black/50 border border-white/10 focus:border-[#00F0FF] rounded text-white text-xs font-mono placeholder:text-slate-600 focus:outline-none transition-colors"
                 />
                 <Mail className="w-4 h-4 text-slate-500 absolute left-3 top-3" />
               </div>
@@ -573,7 +584,7 @@ function OrderFlow() {
 
             <div>
               <label className="block text-xs font-mono text-slate-300 uppercase tracking-wider mb-1.5">
-                Password <span className="text-[#00FF88]">*</span>
+                Password <span className="text-[#00F0FF]">*</span>
               </label>
               <div className="relative">
                 <input
@@ -583,7 +594,7 @@ function OrderFlow() {
                   placeholder="Minimum 6 characters"
                   required
                   minLength={6}
-                  className="w-full pl-10 pr-3.5 py-2.5 bg-black/50 border border-white/10 focus:border-[#00FF88] rounded text-white text-xs font-mono placeholder:text-slate-600 focus:outline-none transition-colors"
+                  className="w-full pl-10 pr-3.5 py-2.5 bg-black/50 border border-white/10 focus:border-[#00F0FF] rounded text-white text-xs font-mono placeholder:text-slate-600 focus:outline-none transition-colors"
                 />
                 <Lock className="w-4 h-4 text-slate-500 absolute left-3 top-3" />
               </div>
@@ -592,7 +603,7 @@ function OrderFlow() {
             <button
               type="submit"
               disabled={authLoading}
-              className="w-full py-3 bg-[#00FF88] hover:bg-[#00FF88]/90 disabled:opacity-50 text-black font-mono font-bold tracking-wider text-xs clip-corner-sm transition-all glow-green flex items-center justify-center gap-2 mt-4"
+              className="w-full py-3 bg-gradient-to-r from-amber-400 via-cyan-400 to-[#8B5CF6] hover:opacity-95 disabled:opacity-50 text-black font-mono font-black tracking-wider text-xs clip-corner-sm transition-all shadow-[0_0_20px_rgba(0,240,255,0.3)] flex items-center justify-center gap-2 mt-4 active:scale-95"
             >
               {authLoading ? (
                 <>
