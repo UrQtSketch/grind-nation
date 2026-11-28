@@ -809,7 +809,7 @@ function OrderFlow() {
                         onChange={(e) => setBgmiQuantity(e.target.value.replace(/\D/g, ""))}
                         placeholder="5"
                         required
-                        className="flex-1 h-11 px-4 bg-black/60 border border-cyan-500/30 focus:border-cyan-400 rounded-lg text-white text-lg font-bold font-mono focus:outline-none text-center"
+                        className="min-w-0 flex-1 w-full h-11 px-3 bg-black/60 border border-cyan-500/30 focus:border-cyan-400 rounded-lg text-white text-lg font-bold font-mono focus:outline-none text-center"
                       />
                       <button
                         type="button"
@@ -903,7 +903,7 @@ function OrderFlow() {
                         onChange={(e) => setTwitterQuantity(e.target.value.replace(/\D/g, ""))}
                         placeholder="5"
                         required
-                        className="flex-1 h-11 px-4 bg-black/60 border border-sky-500/30 focus:border-sky-400 rounded-lg text-white text-lg font-bold font-mono focus:outline-none text-center"
+                        className="min-w-0 flex-1 w-full h-11 px-3 bg-black/60 border border-sky-500/30 focus:border-sky-400 rounded-lg text-white text-lg font-bold font-mono focus:outline-none text-center"
                       />
                       <button
                         type="button"
