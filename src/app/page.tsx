@@ -4,9 +4,6 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import {
   Zap,
-  Shield,
-  Layers,
-  Clock,
   ArrowRight,
   Send,
   MessageCircle,
@@ -144,111 +141,51 @@ export default function HomePage() {
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 pb-20">
       {/* ================= HERO SECTION ================= */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
-        {/* Left Column: Hero Copy + Stock Card + CTA */}
-        <div className="lg:col-span-7 flex flex-col gap-6">
-          {/* Status Badge */}
-          <div className="inline-flex items-center gap-2 self-start px-3 py-1 rounded-full bg-[#00FF88]/10 border border-[#00FF88]/30 text-[#00FF88] text-xs font-mono font-semibold tracking-wide">
-            <span className="w-2 h-2 rounded-full bg-[#00FF88] animate-ping" />
-            <span className="w-1.5 h-1.5 rounded-full bg-[#00FF88] -ml-2.5" />
-            ALL GAMING SERVICES LIVE &bull; 24/7 INSTANT DISPATCH
-          </div>
-
-          {/* Heading */}
-          <div className="flex flex-col gap-2">
-            <h1 className="text-4xl sm:text-5xl lg:text-6xl font-black tracking-tight text-white uppercase font-mono leading-none">
-              ESPORTS ASSETS &amp; POPULARITY <br />
-              <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#00FF88] via-cyan-400 to-[#A855F7]">
-                AT SCALE
-              </span>
-            </h1>
-            <p className="text-slate-400 text-sm sm:text-base max-w-xl font-normal leading-relaxed mt-2">
-              India&apos;s premier competitive gaming store. Instant BGMI Popularity, Fresh Level 1 Scrim Accounts, 
-              and clean Twitter link IDs @ ₹6/ID with zero phone lock. Zero ban risk, verified stock, and 24/7 execution.
-            </p>
-          </div>
-
-          {/* Live Cyber Radar & Holographic Dispatch Telemetry Animation */}
-          <LiveCyberRadar isOrdersOpen={stockData.isOrdersOpen} />
-
-          {/* Action Buttons */}
-          <div className="flex flex-wrap items-center gap-4 pt-1">
-            <Link
-              href="/order"
-              className="px-8 py-3.5 bg-[#00FF88] hover:bg-[#00FF88]/90 text-black font-mono font-bold tracking-wider text-sm clip-corner flex items-center gap-3 transition-all glow-green hover:translate-x-1"
-            >
-              <ShoppingBag className="w-4 h-4 stroke-[2.5]" />
-              <span>EXPLORE ALL SERVICES &bull; ORDER</span>
-              <ArrowRight className="w-4 h-4 stroke-[3]" />
-            </Link>
-
-            <Link
-              href="/track"
-              className="px-6 py-3.5 border border-white/15 hover:border-[#00FF88]/40 bg-white/[0.03] text-white hover:text-[#00FF88] font-mono text-sm rounded transition-all flex items-center gap-2"
-            >
-              <Activity className="w-4 h-4 text-[#00FF88]" />
-              <span>Track Existing Order</span>
-            </Link>
-          </div>
+      <div className="max-w-4xl mx-auto flex flex-col items-center text-center gap-6">
+        {/* Status Badge */}
+        <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-[#00FF88]/10 border border-[#00FF88]/30 text-[#00FF88] text-xs font-mono font-semibold tracking-wide">
+          <span className="w-2 h-2 rounded-full bg-[#00FF88] animate-ping" />
+          <span className="w-1.5 h-1.5 rounded-full bg-[#00FF88] -ml-2.5" />
+          ALL GAMING SERVICES LIVE &bull; 24/7 INSTANT DISPATCH
         </div>
 
-        {/* Right Column: 2x2 Feature Bento Cards */}
-        <div className="lg:col-span-5 grid grid-cols-1 sm:grid-cols-2 gap-4">
-          {/* Card 1: INSTANT */}
-          <div className="cyber-card p-5 rounded-xl relative overflow-hidden group">
-            <div className="w-2 h-2 absolute top-3 right-3 bg-[#00FF88] rounded-full group-hover:scale-125 transition-transform" />
-            <div className="w-10 h-10 rounded-lg bg-[#00FF88]/10 border border-[#00FF88]/20 flex items-center justify-center text-[#00FF88] mb-3">
-              <Zap className="w-5 h-5" />
-            </div>
-            <h3 className="text-base font-mono font-bold text-white tracking-wider mb-1">
-              INSTANT
-            </h3>
-            <p className="text-slate-400 text-xs leading-relaxed">
-              Real-time order intake and automated queue dispatch within minutes of payment verification.
-            </p>
-          </div>
+        {/* Heading */}
+        <div className="flex flex-col gap-2">
+          <h1 className="text-4xl sm:text-5xl lg:text-6xl font-black tracking-tight text-white uppercase font-mono leading-none">
+            ESPORTS ASSETS &amp; POPULARITY <br />
+            <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#00FF88] via-cyan-400 to-[#A855F7]">
+              AT SCALE
+            </span>
+          </h1>
+          <p className="text-slate-400 text-sm sm:text-base max-w-2xl font-normal leading-relaxed mt-2 mx-auto">
+            India&apos;s premier competitive gaming store. Instant BGMI Popularity, Fresh Level 1 Scrim Accounts, 
+            and clean Twitter link IDs @ ₹6/ID with zero phone lock. Zero ban risk, verified stock, and 24/7 execution.
+          </p>
+        </div>
 
-          {/* Card 2: SCALABLE */}
-          <div className="cyber-card p-5 rounded-xl relative overflow-hidden group">
-            <div className="w-2 h-2 absolute top-3 right-3 bg-[#A855F7] rounded-full group-hover:scale-125 transition-transform" />
-            <div className="w-10 h-10 rounded-lg bg-[#A855F7]/10 border border-[#A855F7]/20 flex items-center justify-center text-[#A855F7] mb-3">
-              <Layers className="w-5 h-5" />
-            </div>
-            <h3 className="text-base font-mono font-bold text-white tracking-wider mb-1">
-              SCALABLE
-            </h3>
-            <p className="text-slate-400 text-xs leading-relaxed">
-              Handle single 10K orders up to massive 1,000K tournament &amp; leaderboard pushes smoothly.
-            </p>
-          </div>
+        {/* Live Cyber Radar & Holographic Dispatch Telemetry Animation */}
+        <div className="w-full text-left">
+          <LiveCyberRadar isOrdersOpen={stockData.isOrdersOpen} />
+        </div>
 
-          {/* Card 3: SECURE */}
-          <div className="cyber-card p-5 rounded-xl relative overflow-hidden group">
-            <div className="w-2 h-2 absolute top-3 right-3 bg-[#00FF88] rounded-full group-hover:scale-125 transition-transform" />
-            <div className="w-10 h-10 rounded-lg bg-[#00FF88]/10 border border-[#00FF88]/20 flex items-center justify-center text-[#00FF88] mb-3">
-              <Shield className="w-5 h-5" />
-            </div>
-            <h3 className="text-base font-mono font-bold text-white tracking-wider mb-1">
-              SECURE
-            </h3>
-            <p className="text-slate-400 text-xs leading-relaxed">
-              Zero login risk. Popularity and UC top-ups are processed strictly via public Character UID.
-            </p>
-          </div>
+        {/* Action Buttons */}
+        <div className="flex flex-wrap items-center justify-center gap-4 pt-1">
+          <Link
+            href="/order"
+            className="px-8 py-3.5 bg-[#00FF88] hover:bg-[#00FF88]/90 text-black font-mono font-bold tracking-wider text-sm clip-corner flex items-center gap-3 transition-all glow-green hover:translate-x-1"
+          >
+            <ShoppingBag className="w-4 h-4 stroke-[2.5]" />
+            <span>EXPLORE ALL SERVICES &bull; ORDER</span>
+            <ArrowRight className="w-4 h-4 stroke-[3]" />
+          </Link>
 
-          {/* Card 4: RELIABLE */}
-          <div className="cyber-card p-5 rounded-xl relative overflow-hidden group">
-            <div className="w-2 h-2 absolute top-3 right-3 bg-[#A855F7] rounded-full group-hover:scale-125 transition-transform" />
-            <div className="w-10 h-10 rounded-lg bg-[#A855F7]/10 border border-[#A855F7]/20 flex items-center justify-center text-[#A855F7] mb-3">
-              <Clock className="w-5 h-5" />
-            </div>
-            <h3 className="text-base font-mono font-bold text-white tracking-wider mb-1">
-              RELIABLE
-            </h3>
-            <p className="text-slate-400 text-xs leading-relaxed">
-              99.9% uptime with direct admin verification, customer accounts, and real-time live order tracking.
-            </p>
-          </div>
+          <Link
+            href="/track"
+            className="px-6 py-3.5 border border-white/15 hover:border-[#00FF88]/40 bg-white/[0.03] text-white hover:text-[#00FF88] font-mono text-sm rounded transition-all flex items-center gap-2"
+          >
+            <Activity className="w-4 h-4 text-[#00FF88]" />
+            <span>Track Existing Order</span>
+          </Link>
         </div>
       </div>
 
