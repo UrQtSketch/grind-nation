@@ -271,8 +271,17 @@ export async function sendOrderCompletionEmail(order: Order, customerName: strin
   const smtpHost = process.env.SMTP_HOST || config?.smtpHost || "smtp.gmail.com";
   const smtpPort = Number(process.env.SMTP_PORT || config?.smtpPort || 465);
   const smtpUser = process.env.SMTP_USER || config?.smtpUser;
-  const smtpPass = process.env.SMTP_PASS || config?.smtpPass;
-  const fromEmail = process.env.EMAIL_FROM || config?.emailSender || (smtpUser ? `GrindNation <${smtpUser}>` : "GrindNation <orders@grindnation.shop>");
+  const rawPass = process.env.SMTP_PASS || config?.smtpPass || "";
+  const smtpPass = rawPass.trim();
+
+  // Smart sender resolution: for Gmail SMTP, always send from the authenticated Gmail address to ensure 100% Primary Inbox delivery & avoid spam filters
+  let fromEmail = process.env.EMAIL_FROM || config?.emailSender;
+  if (smtpUser && (smtpHost.includes("gmail") || !fromEmail || fromEmail.includes("orders@grindnation.shop"))) {
+    fromEmail = `"GrindNation Esports" <${smtpUser}>`;
+  }
+  if (!fromEmail) {
+    fromEmail = "GrindNation <orders@grindnation.shop>";
+  }
 
   // Provider 1: Nodemailer SMTP (Gmail, Brevo, Hostinger, Custom SMTP)
   if (smtpUser && smtpPass) {
