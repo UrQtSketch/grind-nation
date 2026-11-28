@@ -7,21 +7,14 @@ import {
   CheckCircle2,
   Sparkles,
   MessageSquarePlus,
-  Flame,
-  ShieldCheck,
-  TrendingUp,
   X,
   Send,
-  Zap,
-  Gamepad2,
-  Clock,
 } from "lucide-react";
 import { Review } from "@/lib/types";
 
 export default function CustomerReviews() {
   const [reviews, setReviews] = useState<Review[]>([]);
   const [loading, setLoading] = useState(true);
-  const [activeFilter, setActiveFilter] = useState<"all" | "popularity" | "bgmi_id" | "twitter_id">("all");
 
   // Modal State
   const [showModal, setShowModal] = useState(false);
@@ -117,12 +110,9 @@ export default function CustomerReviews() {
     }
   }
 
-  // Filter reviews
-  const filtered = activeFilter === "all" ? reviews : reviews.filter((r) => r.service === activeFilter);
-
   // Split into 2 rows for high-tech double marquee
-  const row1 = filtered.length > 0 ? filtered : reviews;
-  const row2 = filtered.length > 3 ? [...filtered.slice(2), ...filtered.slice(0, 2)] : row1;
+  const row1 = reviews;
+  const row2 = reviews.length > 3 ? [...reviews.slice(2), ...reviews.slice(0, 2)] : reviews;
 
   // Render Star Icons
   const renderStars = (count: number) => {
@@ -194,72 +184,6 @@ export default function CustomerReviews() {
               <span>WRITE A REVIEW</span>
             </button>
           </div>
-        </div>
-
-        {/* Live Ratings & Benchmark Ribbon */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4 mb-10 font-mono">
-          <div className="cyber-card p-4 rounded-xl border border-white/10 bg-black/40 flex items-center gap-3">
-            <div className="w-10 h-10 rounded-lg bg-amber-500/10 border border-amber-500/30 flex items-center justify-center text-amber-400 text-lg font-black">
-              ★
-            </div>
-            <div>
-              <span className="text-xl font-black text-white block">4.9 / 5.0</span>
-              <span className="text-[10px] text-slate-400 uppercase tracking-wider">Average Rating</span>
-            </div>
-          </div>
-
-          <div className="cyber-card p-4 rounded-xl border border-white/10 bg-black/40 flex items-center gap-3">
-            <div className="w-10 h-10 rounded-lg bg-[#00FF88]/10 border border-[#00FF88]/30 flex items-center justify-center text-[#00FF88]">
-              <ShieldCheck className="w-5 h-5" />
-            </div>
-            <div>
-              <span className="text-xl font-black text-[#00FF88] block">99.4%</span>
-              <span className="text-[10px] text-slate-400 uppercase tracking-wider">Satisfaction Rate</span>
-            </div>
-          </div>
-
-          <div className="cyber-card p-4 rounded-xl border border-white/10 bg-black/40 flex items-center gap-3">
-            <div className="w-10 h-10 rounded-lg bg-cyan-500/10 border border-cyan-500/30 flex items-center justify-center text-cyan-400">
-              <Clock className="w-5 h-5" />
-            </div>
-            <div>
-              <span className="text-xl font-black text-cyan-400 block">&lt; 2 MIN</span>
-              <span className="text-[10px] text-slate-400 uppercase tracking-wider">Avg Dispatch Time</span>
-            </div>
-          </div>
-
-          <div className="cyber-card p-4 rounded-xl border border-white/10 bg-black/40 flex items-center gap-3">
-            <div className="w-10 h-10 rounded-lg bg-purple-500/10 border border-purple-500/30 flex items-center justify-center text-purple-400">
-              <TrendingUp className="w-5 h-5" />
-            </div>
-            <div>
-              <span className="text-xl font-black text-purple-400 block">1,450+</span>
-              <span className="text-[10px] text-slate-400 uppercase tracking-wider">Delivered Orders</span>
-            </div>
-          </div>
-        </div>
-
-        {/* Filter Badges */}
-        <div className="flex flex-wrap items-center gap-2 mb-8 font-mono text-xs">
-          <span className="text-[11px] text-slate-500 uppercase mr-1">Filter by Service:</span>
-          {[
-            { id: "all", label: `All Reviews (${reviews.length})` },
-            { id: "popularity", label: "⚡ Popularity Push" },
-            { id: "bgmi_id", label: "🎮 Level 1 Scrim IDs" },
-            { id: "twitter_id", label: "🐦 Twitter Link IDs" },
-          ].map((f) => (
-            <button
-              key={f.id}
-              onClick={() => setActiveFilter(f.id as any)}
-              className={`px-3.5 py-1.5 rounded-lg border text-xs transition-all ${
-                activeFilter === f.id
-                  ? "bg-[#00FF88] text-black border-[#00FF88] font-bold shadow-md shadow-[#00FF88]/20"
-                  : "bg-white/[0.03] border-white/10 text-slate-400 hover:text-white hover:border-white/20"
-              }`}
-            >
-              {f.label}
-            </button>
-          ))}
         </div>
       </div>
 
