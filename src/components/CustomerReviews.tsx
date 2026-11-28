@@ -5,8 +5,6 @@ import confetti from "canvas-confetti";
 import {
   Star,
   CheckCircle2,
-  Sparkles,
-  MessageSquarePlus,
   X,
   Send,
 } from "lucide-react";
@@ -153,39 +151,10 @@ export default function CustomerReviews() {
   }
 
   return (
-    <section className="mt-28 pt-12 pb-16 border-t border-white/10 relative overflow-hidden" id="reviews">
+    <section className="mt-16 pt-8 pb-14 border-t border-white/10 relative overflow-hidden" id="reviews">
       {/* Background Cyber Ambient Lights */}
       <div className="absolute top-1/3 left-1/4 w-[400px] h-[300px] bg-[#00FF88]/05 rounded-full blur-[140px] pointer-events-none" />
       <div className="absolute bottom-10 right-1/4 w-[450px] h-[300px] bg-cyan-500/05 rounded-full blur-[140px] pointer-events-none" />
-
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        {/* Section Header */}
-        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-12">
-          <div>
-            <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-[#00FF88]/10 border border-[#00FF88]/30 text-[#00FF88] text-[11px] font-mono font-bold tracking-wider uppercase mb-3">
-              <Sparkles className="w-3.5 h-3.5" />
-              <span>LIVE ESPORTS COMMUNITY &bull; VERIFIED FEEDBACK</span>
-            </div>
-            <h2 className="text-3xl sm:text-4xl lg:text-5xl font-mono font-black text-white tracking-wider uppercase">
-              WHAT COMPETITIVE PLAYERS SAY
-            </h2>
-            <p className="text-slate-400 text-xs sm:text-sm font-mono mt-2 max-w-2xl leading-relaxed">
-              Real reviews from BGMI scrim players, tournament lineups, conqueror rank pushers, and account resellers across India.
-            </p>
-          </div>
-
-          {/* Action: Open Write Review Modal */}
-          <div className="flex items-center gap-3">
-            <button
-              onClick={() => setShowModal(true)}
-              className="px-6 py-3 bg-[#00FF88] hover:bg-[#00FF88]/90 text-black font-mono font-bold text-xs clip-corner-sm flex items-center gap-2 transition-all glow-green hover:scale-[1.02] active:scale-95 whitespace-nowrap shadow-lg shadow-[#00FF88]/20"
-            >
-              <MessageSquarePlus className="w-4 h-4 stroke-[2.5]" />
-              <span>WRITE A REVIEW</span>
-            </button>
-          </div>
-        </div>
-      </div>
 
       {/* Infinite Animated Marquee Container (Dual Track Ticker) */}
       <div className="space-y-4 overflow-hidden relative">
