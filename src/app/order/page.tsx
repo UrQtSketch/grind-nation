@@ -187,7 +187,7 @@ function OrderFlow() {
     if (!file) return;
 
     if (file.size > 5 * 1024 * 1024) {
-      alert("File size exceeds 5MB limit.");
+      setErrorMessage("File size exceeds 5MB limit.");
       return;
     }
 

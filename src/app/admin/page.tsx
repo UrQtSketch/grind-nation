@@ -94,6 +94,20 @@ export default function AdminDashboardPage() {
   const [previewImage, setPreviewImage] = useState<string | null>(null);
   const [resendingEmailId, setResendingEmailId] = useState<string | null>(null);
 
+  // In-website Toast Notification & Delete Confirm Modal
+  const [toasts, setToasts] = useState<
+    { id: number; type: "success" | "error" | "info"; title: string; message: string }[]
+  >([]);
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+
+  function showToast(type: "success" | "error" | "info", title: string, message: string, duration = 5000) {
+    const id = Date.now() + Math.floor(Math.random() * 1000);
+    setToasts((prev) => [...prev, { id, type, title, message }]);
+    setTimeout(() => {
+      setToasts((prev) => prev.filter((t) => t.id !== id));
+    }, duration);
+  }
+
   // Check auth on mount
   useEffect(() => {
     async function checkAuth() {
@@ -195,9 +209,10 @@ export default function AdminDashboardPage() {
       setStockConfig(data.stock);
       setConfigSuccessMsg("Services inventory & rates updated live!");
       setTimeout(() => setConfigSuccessMsg(null), 3500);
+      showToast("success", "Inventory Updated", "Services inventory & rates updated live!");
       loadAllData();
     } catch (err: any) {
-      alert(err.message);
+      showToast("error", "Update Failed", err.message || "Failed to update stock and pricing");
     } finally {
       setSavingConfig(false);
     }
@@ -247,16 +262,20 @@ export default function AdminDashboardPage() {
       if (res.ok) {
         setShowSettings(false);
         loadAllData();
+        showToast("success", "Settings Saved", "Payment & email automation configuration updated.");
+      } else {
+        showToast("error", "Save Failed", "Could not save configuration settings.");
       }
-    } catch (err) {
+    } catch (err: any) {
       console.error(err);
+      showToast("error", "Network Error", err.message || "Failed to save settings.");
     }
   }
 
   // Send Test Email to verify SMTP or Resend credentials
   async function handleSendTestEmail() {
     if (!testEmailRecipient || !testEmailRecipient.includes("@")) {
-      alert("Please enter a valid recipient email address (e.g. your personal Gmail).");
+      showToast("error", "Invalid Email", "Please enter a valid recipient email address (e.g. your personal Gmail).");
       return;
     }
 
@@ -288,11 +307,14 @@ export default function AdminDashboardPage() {
       const data = await res.json();
       if (res.ok && data.success) {
         setTestEmailFeedback({ success: true, msg: data.message });
+        showToast("success", "Test Email Sent", `Test email successfully sent to ${testEmailRecipient.trim()}`);
       } else {
         setTestEmailFeedback({ success: false, msg: data.error || "Failed to dispatch test email" });
+        showToast("error", "Test Email Failed", data.error || "Failed to dispatch test email");
       }
     } catch (err: any) {
       setTestEmailFeedback({ success: false, msg: err.message || "Network error" });
+      showToast("error", "Network Error", err.message || "Failed to send test email");
     } finally {
       setSendingTestEmail(false);
     }
@@ -320,18 +342,31 @@ export default function AdminDashboardPage() {
 
         if (newStatus === "completed") {
           if (data.order?.completionEmailSent) {
-            alert(`✓ Order #${orderId} marked COMPLETED & completion email sent to ${data.order.customerEmail || "customer"}!`);
+            showToast(
+              "success",
+              "Email Sent Successfully!",
+              `Order #${orderId} marked COMPLETED & email has been sent to ${data.order.customerEmail || "customer"}.`
+            );
           } else if (data.order?.completionEmailError) {
-            alert(`Order #${orderId} marked COMPLETED, but email dispatch failed:\n\n${data.order.completionEmailError}\n\nPlease click Settings > Email Automation to set up your SMTP or Resend credentials.`);
+            showToast(
+              "error",
+              "Order Completed (Email Failed)",
+              `Order #${orderId} marked COMPLETED, but email failed: ${data.order.completionEmailError}. Check Settings > Email Automation.`,
+              8000
+            );
+          } else {
+            showToast("success", "Order Completed", `Order #${orderId} has been marked COMPLETED.`);
           }
+        } else {
+          showToast("info", "Status Updated", `Order #${orderId} status changed to ${newStatus.toUpperCase()}.`, 3500);
         }
       } else {
         const errData = await res.json();
-        alert(`Failed to update status: ${errData.error || "Unknown error"}`);
+        showToast("error", "Update Failed", `Failed to update status: ${errData.error || "Unknown error"}`);
       }
     } catch (err: any) {
       console.error(err);
-      alert(`Error updating order: ${err.message}`);
+      showToast("error", "Error Updating Order", err.message || "Unexpected network error");
     }
   }
 
@@ -348,9 +383,16 @@ export default function AdminDashboardPage() {
     }
   }
 
-  // Delete Order
-  async function handleDeleteOrder(orderId: string) {
-    if (!confirm(`Are you sure you want to delete order ${orderId}?`)) return;
+  // Trigger Delete Confirmation Modal
+  function handleDeleteOrder(orderId: string) {
+    setConfirmDeleteId(orderId);
+  }
+
+  // Confirm & Execute Delete Order
+  async function executeDeleteOrder() {
+    if (!confirmDeleteId) return;
+    const orderId = confirmDeleteId;
+    setConfirmDeleteId(null);
 
     try {
       const res = await fetch(`/api/orders/${orderId}`, {
@@ -358,9 +400,13 @@ export default function AdminDashboardPage() {
       });
       if (res.ok) {
         setOrders((prev) => prev.filter((o) => o.id !== orderId));
+        showToast("info", "Order Deleted", `Order #${orderId} has been permanently deleted.`);
+      } else {
+        showToast("error", "Delete Failed", `Could not delete order #${orderId}.`);
       }
-    } catch (err) {
+    } catch (err: any) {
       console.error(err);
+      showToast("error", "Delete Error", err.message || "Network error");
     }
   }
 
@@ -384,18 +430,27 @@ export default function AdminDashboardPage() {
           )
         );
         if (data.order?.completionEmailSent) {
-          alert(`✓ Order completion email successfully sent to ${data.order.customerEmail || "customer"}!`);
+          showToast(
+            "success",
+            "Email Sent Successfully!",
+            `Completion email has been successfully sent to ${data.order.customerEmail || "customer"} for #${orderId}.`
+          );
         } else if (data.order?.completionEmailError) {
-          alert(`Email dispatch failed:\n\n${data.order.completionEmailError}\n\nPlease check Settings > Email Automation to verify your email credentials.`);
+          showToast(
+            "error",
+            "Email Dispatch Failed",
+            `${data.order.completionEmailError}. Check Settings > Email Automation to verify your credentials.`,
+            8000
+          );
         } else {
-          alert(`Order completion email triggered for #${orderId}!`);
+          showToast("success", "Email Triggered", `Order completion email triggered for #${orderId}!`);
         }
       } else {
         const data = await res.json();
-        alert(`Email dispatch failed: ${data.error || "Unknown server error"}`);
+        showToast("error", "Email Dispatch Failed", data.error || "Unknown server error");
       }
     } catch (err: any) {
-      alert(`Error triggering email: ${err.message}`);
+      showToast("error", "Error Triggering Email", err.message || "Network error");
     } finally {
       setResendingEmailId(null);
     }
@@ -1503,6 +1558,113 @@ export default function AdminDashboardPage() {
               />
             </div>
           </div>
+        </div>
+      )}
+
+      {/* Delete Order Confirmation Modal */}
+      {confirmDeleteId && (
+        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="max-w-sm w-full bg-[#0F1420] border border-red-500/40 rounded-2xl p-6 shadow-[0_0_30px_rgba(239,68,68,0.2)] space-y-4 font-mono">
+            <div className="flex items-center gap-3 text-red-400">
+              <div className="w-10 h-10 rounded-xl bg-red-500/10 border border-red-500/30 flex items-center justify-center shrink-0">
+                <Trash2 className="w-5 h-5" />
+              </div>
+              <div>
+                <h3 className="text-sm font-black text-white uppercase tracking-wider">Delete Order?</h3>
+                <p className="text-[11px] text-slate-400">Order #{confirmDeleteId}</p>
+              </div>
+            </div>
+            <p className="text-xs text-slate-300 leading-relaxed">
+              Are you sure you want to permanently delete <span className="text-red-400 font-bold">#{confirmDeleteId}</span>? This action cannot be undone.
+            </p>
+            <div className="flex items-center justify-end gap-2.5 pt-2">
+              <button
+                type="button"
+                onClick={() => setConfirmDeleteId(null)}
+                className="px-4 py-2 rounded-lg border border-white/10 text-slate-300 hover:text-white text-xs font-bold transition-colors"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={executeDeleteOrder}
+                className="px-4 py-2 rounded-lg bg-red-500 hover:bg-red-400 text-white text-xs font-bold transition-colors"
+              >
+                Delete Order
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* In-Website Floating Toast Notifications */}
+      {toasts.length > 0 && (
+        <div
+          aria-live="polite"
+          className="fixed top-20 right-4 left-4 sm:left-auto sm:right-6 sm:w-[400px] z-[100] flex flex-col gap-3 pointer-events-none"
+        >
+          {toasts.map((toast) => {
+            const isSuccess = toast.type === "success";
+            const isError = toast.type === "error";
+            return (
+              <div
+                key={toast.id}
+                role="status"
+                className={`pointer-events-auto relative overflow-hidden rounded-xl border p-4 backdrop-blur-xl shadow-2xl transition-all font-mono ${
+                  isSuccess
+                    ? "bg-[#0B1418]/95 border-[#00FF88]/50 shadow-[0_0_25px_rgba(0,255,136,0.2)]"
+                    : isError
+                    ? "bg-[#170C12]/95 border-red-500/50 shadow-[0_0_25px_rgba(239,68,68,0.2)]"
+                    : "bg-[#0D1322]/95 border-cyan-400/50 shadow-[0_0_25px_rgba(0,240,255,0.2)]"
+                }`}
+              >
+                <div
+                  className={`absolute left-0 top-0 bottom-0 w-1 ${
+                    isSuccess ? "bg-[#00FF88]" : isError ? "bg-red-500" : "bg-cyan-400"
+                  }`}
+                />
+                <div className="flex items-start gap-3 pl-1.5">
+                  <div
+                    className={`mt-0.5 w-8 h-8 rounded-lg flex items-center justify-center shrink-0 border ${
+                      isSuccess
+                        ? "bg-[#00FF88]/15 border-[#00FF88]/40 text-[#00FF88]"
+                        : isError
+                        ? "bg-red-500/15 border-red-500/40 text-red-400"
+                        : "bg-cyan-500/15 border-cyan-400/40 text-cyan-400"
+                    }`}
+                  >
+                    {isSuccess ? (
+                      <CheckCircle2 className="w-4 h-4" />
+                    ) : isError ? (
+                      <AlertCircle className="w-4 h-4" />
+                    ) : (
+                      <Mail className="w-4 h-4" />
+                    )}
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <div
+                      className={`text-xs font-black uppercase tracking-wider ${
+                        isSuccess ? "text-[#00FF88]" : isError ? "text-red-400" : "text-cyan-300"
+                      }`}
+                    >
+                      {toast.title}
+                    </div>
+                    <p className="text-[11px] text-slate-200 mt-1 leading-relaxed break-words">
+                      {toast.message}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setToasts((prev) => prev.filter((t) => t.id !== toast.id))}
+                    className="text-slate-400 hover:text-white p-1 transition-colors shrink-0"
+                    aria-label="Close notification"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
+              </div>
+            );
+          })}
         </div>
       )}
     </div>
